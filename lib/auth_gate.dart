@@ -111,11 +111,13 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _code = TextEditingController();
+  final _newPassword = TextEditingController();
+  bool _passwordRecovery = false;
   bool _register = true;
   bool _awaitingCode = false;
   bool _busy = false;
   bool _obscurePassword = true;
-  bool _useOtp = true;
+  bool _useOtp = false;
   String? _message;
   String? _error;
 
@@ -128,6 +130,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
     _email.dispose();
     _password.dispose();
     _code.dispose();
+    _newPassword.dispose();
     super.dispose();
   }
 
@@ -136,19 +139,22 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
     setState(() { _busy = true; _error = null; _message = null; });
     try {
       if (_useOtp) {
-        await _client.auth.signInWithOtp(
-          email: _normalizedEmail,
-          shouldCreateUser: _register,
-          data: _register ? {'display_name': _name.text.trim()} : null,
-        );
+        await _client.auth.signInWithOtp(email: _normalizedEmail, shouldCreateUser: false);
       } else if (_register) {
         if (_password.text.length < 8) {
           setState(() => _error = 'Use a password with at least 8 characters.');
           return;
         }
-        await _client.auth.signUp(email: _normalizedEmail, password: _password.text, data: {'display_name': _name.text.trim()});
+        await _client.auth.signUp(
+          email: _normalizedEmail,
+          password: _password.text,
+          data: {'display_name': _name.text.trim()},
+        );
       } else {
-        await _client.auth.signInWithPassword(email: _normalizedEmail, password: _password.text);
+        await _client.auth.signInWithPassword(
+          email: _normalizedEmail,
+          password: _password.text,
+        );
       }
       if (!mounted) return;
       setState(() {
@@ -174,7 +180,13 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
     setState(() { _busy = true; _error = null; _message = null; });
     try {
       await _client.auth.resetPasswordForEmail(_normalizedEmail);
-      if (mounted) setState(() => _message = 'If an account exists for this email, a password reset email has been sent.');
+      if (mounted) {
+        setState(() {
+          _passwordRecovery = true;
+          _awaitingCode = true;
+          _message = 'Enter the password-reset code sent to $_normalizedEmail, then choose a new password.';
+        });
+      }
     } on AuthException {
       if (mounted) setState(() => _error = 'Could not request a reset email. Try again shortly.');
     } finally {
@@ -204,8 +216,24 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
       await _client.auth.verifyOTP(
         email: _normalizedEmail,
         token: token,
-        type: _useOtp ? OtpType.email : OtpType.signup,
+        type: _passwordRecovery
+            ? OtpType.recovery
+            : (_useOtp ? OtpType.email : OtpType.signup),
       );
+      if (_passwordRecovery) {
+        if (_newPassword.text.length < 8) {
+          throw const AuthException('New password must contain at least 8 characters.');
+        }
+        await _client.auth.updateUser(
+          UserAttributes(password: _newPassword.text),
+        );
+        _passwordRecovery = false;
+        _awaitingCode = false;
+        _newPassword.clear();
+        _code.clear();
+        if (mounted) setState(() => _message = 'Password updated. Sign in with your new password.');
+        await _client.auth.signOut();
+      }
     } on AuthException {
       if (mounted) setState(() => _error = 'That code is invalid or expired. Request a new code and try again.');
     } catch (_) {
@@ -218,11 +246,10 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
   Future<void> _resend() async {
     setState(() { _busy = true; _error = null; _message = null; });
     try {
-      if (_useOtp) {
-        await _client.auth.signInWithOtp(
-          email: _normalizedEmail,
-          shouldCreateUser: _register,
-        );
+      if (_passwordRecovery) {
+        await _client.auth.resetPasswordForEmail(_normalizedEmail);
+      } else if (_useOtp) {
+        await _client.auth.signInWithOtp(email: _normalizedEmail, shouldCreateUser: false);
       } else {
         await _client.auth.resend(type: OtpType.signup, email: _normalizedEmail);
       }
@@ -236,7 +263,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
 
   @override
   Widget build(BuildContext context) {
-    final title = _awaitingCode ? 'Verify your email' : (_register ? 'Create your account' : (_useOtp ? 'Sign in with a code' : 'Welcome back'));
+    final title = _awaitingCode ? (_passwordRecovery ? 'Reset your password' : 'Verify your email') : (_register ? 'Create your account' : (_useOtp ? 'Sign in with a code' : 'Welcome back'));
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -317,12 +344,21 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
                         maxLength: 6,
                         decoration: const InputDecoration(labelText: '6-digit email code'),
                       ),
+                      if (_passwordRecovery) ...[
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _newPassword,
+                          obscureText: true,
+                          decoration: const InputDecoration(labelText: 'New password (8+ characters)'),
+                          validator: (v) => (v ?? '').length >= 8 ? null : 'Use at least 8 characters.',
+                        ),
+                      ],
                       FilledButton(
                         onPressed: _busy ? null : _verify,
-                        child: Text(_busy ? 'Verifying…' : 'Verify and create account'),
+                        child: Text(_busy ? 'Please wait…' : (_passwordRecovery ? 'Verify code and reset password' : 'Verify and create account')),
                       ),
                       TextButton(onPressed: _busy ? null : _resend, child: const Text('Resend code')),
-                      TextButton(onPressed: _busy ? null : () => setState(() { _awaitingCode = false; _code.clear(); _error = null; }), child: const Text('Change email address')),
+                      TextButton(onPressed: _busy ? null : () => setState(() { _awaitingCode = false; _passwordRecovery = false; _code.clear(); _newPassword.clear(); _error = null; }), child: const Text('Back to sign in')),
                     ],
                     if (_message != null && !_awaitingCode) ...[
                       const SizedBox(height: 10),
