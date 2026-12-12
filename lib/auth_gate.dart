@@ -211,6 +211,10 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
       setState(() => _error = 'Enter the 6-digit code from your email.');
       return;
     }
+    if (_passwordRecovery && _newPassword.text.length < 8) {
+      setState(() => _error = 'Choose a new password with at least 8 characters.');
+      return;
+    }
     setState(() { _busy = true; _error = null; });
     try {
       await _client.auth.verifyOTP(
@@ -221,9 +225,6 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
             : (_useOtp ? OtpType.email : OtpType.signup),
       );
       if (_passwordRecovery) {
-        if (_newPassword.text.length < 8) {
-          throw const AuthException('New password must contain at least 8 characters.');
-        }
         await _client.auth.updateUser(
           UserAttributes(password: _newPassword.text),
         );
