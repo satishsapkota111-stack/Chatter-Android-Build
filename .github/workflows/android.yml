@@ -44,6 +44,11 @@ jobs:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: python3 tool/configure_android.py
 
+      - name: Generate Chatter launcher icons
+        run: |
+          python3 -m pip install --user pillow
+          python3 tool/generate_brand_assets.py
+
       - name: Disable Android automatic backup for local encryption keys
         run: |
           python3 - <<'PY'
