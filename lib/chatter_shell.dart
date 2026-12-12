@@ -16,6 +16,7 @@ import 'backup_service.dart';
 import 'live_chat_session.dart';
 import 'local_vault.dart';
 import 'push_notification_service.dart';
+import 'settings_view.dart';
 
 Future<void> _disposeDialogControllers(List<TextEditingController> controllers) async {
   // showDialog completes as the reverse route animation starts. Keep controllers
@@ -36,9 +37,11 @@ SupabaseClient? get _availableSupabaseClient {
 
 
 class ChatterShell extends StatefulWidget {
-  const ChatterShell({super.key, required this.store});
+  const ChatterShell({super.key, required this.store, this.themeMode = ThemeMode.system, this.onThemeModeChanged});
 
   final ChatStore store;
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode>? onThemeModeChanged;
 
   @override
   State<ChatterShell> createState() => _ChatterShellState();
@@ -604,6 +607,7 @@ class _ChatterShellState extends State<ChatterShell> {
       _ContactsView(contacts: _contacts, search: _search, onAdd: _addContact, onChat: _startChat, onSearch: (_) => setState(() {}), onRemove: _removeContact, onRename: _renameContact),
       _PrivacyView(onClear: _clearLocalData, onExport: _exportEncryptedBackup, onImport: _importEncryptedBackup, onDeleteAccount: _deleteAccount),
       const _ProfileView(),
+      _SettingsView(themeMode: widget.themeMode, onThemeModeChanged: widget.onThemeModeChanged),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -666,6 +670,7 @@ class _ChatterShellState extends State<ChatterShell> {
               ListTile(leading: const Icon(Icons.people_outline), title: const Text('Contacts'), selected: _tab == 1, onTap: () { Navigator.pop(context); setState(() => _tab = 1); }),
               ListTile(leading: const Icon(Icons.person_outline), title: const Text('Profile'), selected: _tab == 3, onTap: () { Navigator.pop(context); setState(() => _tab = 3); }),
               ListTile(leading: const Icon(Icons.shield_outlined), title: const Text('Privacy'), selected: _tab == 2, onTap: () { Navigator.pop(context); setState(() => _tab = 2); }),
+              ListTile(leading: const Icon(Icons.settings_outlined), title: const Text('Settings'), selected: _tab == 4, onTap: () { Navigator.pop(context); setState(() => _tab = 4); }),
               const Divider(),
               ListTile(leading: const Icon(Icons.person_search), title: const Text('Find and add user by ID'), onTap: () { Navigator.pop(context); _findAndAddUser(); }),
               if (_availableSupabaseClient != null)
@@ -1151,6 +1156,68 @@ class _ConversationPageState extends State<_ConversationPage> {
     await widget.onPersist();
   }
 
+
+  Future<void> _showConversationDetails() async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Conversation details'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.person_outline), title: const Text('Contact'), subtitle: Text(widget.chat.displayName)),
+            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.wifi_outlined), title: const Text('Connection'), subtitle: Text(_liveStatus)),
+            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.lock_outline), title: const Text('Storage'), subtitle: const Text('Messages are stored encrypted on this device')),
+          ],
+        ),
+        actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
+      ),
+    );
+  }
+
+  Future<void> _showEmojiPicker() async {
+    const emojis = <String>[
+      '😀','😃','😄','😁','😆','😅','😂','🤣','🥲','😊','😇','🙂','🙃','😉','😍','🥰',
+      '😘','😗','😋','😛','😜','🤪','🤗','🤔','🤭','🤫','😎','🥳','😭','😢','😡','🤯',
+      '👍','👎','👏','🙌','🙏','🤝','💪','❤️','🧡','💛','💚','💙','💜','🖤','💔','💕',
+      '💖','💯','🔥','✨','🎉','🎊','🌹','🌸','☀️','🌈','⭐','⚡','🍀','☕','🍕','🎂',
+      '🐱','🐶','🦋','🌍','🚀','⚽','🎵','📸','💬','✅','❌','👀','🤷','💐','🫶','🧸',
+    ];
+    final emoji = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 4, 12, 18),
+          child: SizedBox(
+            height: 300,
+            child: GridView.builder(
+              itemCount: emojis.length,
+              gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(crossAxisCount: 8, mainAxisSpacing: 4, crossAxisSpacing: 4),
+              itemBuilder: (context, index) => InkWell(
+                borderRadius: BorderRadius.circular(12),
+                onTap: () => Navigator.pop(context, emojis[index]),
+                child: Center(child: Text(emojis[index], style: const TextStyle(fontSize: 27))),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    if (emoji == null || !mounted) return;
+    final old = _message.value;
+    final selection = old.selection;
+    final start = selection.isValid ? selection.start : old.text.length;
+    final end = selection.isValid ? selection.end : old.text.length;
+    final updated = old.text.replaceRange(start, end, emoji);
+    _message.value = TextEditingValue(text: updated, selection: TextSelection.collapsed(offset: start + emoji.length));
+    widget.chat.draft = updated;
+    await widget.onPersist();
+    if (mounted) setState(() {});
+  }
+
   Future<void> _send() async {
     final value = _message.text.trim();
     if (value.isEmpty) return;
@@ -1315,9 +1382,10 @@ class _ConversationPageState extends State<_ConversationPage> {
       actions: [
         PopupMenuButton<String>(
           tooltip: 'Chat options',
-          onSelected: (value) { if (value == 'nickname') _setNickname(); },
+          onSelected: (value) { if (value == 'nickname') _setNickname(); if (value == 'details') _showConversationDetails(); },
           itemBuilder: (context) => const [
             PopupMenuItem<String>(value: 'nickname', child: Text('Set nickname')),
+            PopupMenuItem<String>(value: 'details', child: Text('Conversation details')),
           ],
         ),
       ],
@@ -1370,8 +1438,8 @@ class _ConversationPageState extends State<_ConversationPage> {
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
                           constraints: const BoxConstraints(maxWidth: 300),
-                          decoration: BoxDecoration(color: incoming ? Theme.of(context).colorScheme.secondaryContainer : Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(18)),
-                          child: _messageContent(visibleMessage),
+                          decoration: BoxDecoration(color: incoming ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF30343D) : const Color(0xFFE4E6EB)) : const Color(0xFF0084FF), borderRadius: BorderRadius.only(topLeft: const Radius.circular(18), topRight: const Radius.circular(18), bottomLeft: Radius.circular(incoming ? 4 : 18), bottomRight: Radius.circular(incoming ? 18 : 4))),
+                          child: DefaultTextStyle(style: TextStyle(color: incoming ? Theme.of(context).colorScheme.onSurface : Colors.white, fontSize: 15), child: _messageContent(visibleMessage)),
                         ),
                       ),
                     ),
@@ -1410,7 +1478,8 @@ class _ConversationPageState extends State<_ConversationPage> {
                 PopupMenuItem(value: 'file', child: ListTile(leading: Icon(Icons.attach_file), title: Text('Files'), dense: true)),
               ],
             ),
-            Expanded(child: TextField(controller: _message, minLines: 1, maxLines: 6, keyboardType: TextInputType.multiline, textInputAction: TextInputAction.newline, onSubmitted: (_) async => _send(), onChanged: (value) { widget.chat.draft = value; widget.onPersist(); }, decoration: const InputDecoration(hintText: 'Write a message…'))),
+            IconButton(tooltip: 'Choose emoji', onPressed: _showEmojiPicker, icon: const Icon(Icons.emoji_emotions_outlined, color: Color(0xFF0084FF))),
+            Expanded(child: TextField(controller: _message, minLines: 1, maxLines: 6, keyboardType: TextInputType.multiline, textInputAction: TextInputAction.newline, onSubmitted: (_) async => _send(), onChanged: (value) { widget.chat.draft = value; widget.onPersist(); }, decoration: const InputDecoration(hintText: 'Aa', isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12)))),
             const SizedBox(width: 8),
             IconButton.filled(key: const ValueKey('send-message'), onPressed: _send, icon: const Icon(Icons.send_rounded)),
           ]),
