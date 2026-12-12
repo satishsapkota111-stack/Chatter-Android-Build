@@ -32,13 +32,24 @@ class DirectFileTransfer {
   int _incomingSize = 0;
   int _receivedSize = 0;
   bool _closed = false;
+  static const int _maxTransferBytes = 512 * 1024 * 1024;
 
   Future<RTCPeerConnection> _ensurePeer() async {
     if (_pc != null) return _pc!;
+    const turnUrl = String.fromEnvironment('CHATTER_TURN_URL');
+    const turnUser = String.fromEnvironment('CHATTER_TURN_USERNAME');
+    const turnCredential = String.fromEnvironment('CHATTER_TURN_CREDENTIAL');
+    final iceServers = <Map<String, dynamic>>[
+      {'urls': 'stun:stun.l.google.com:19302'},
+      if (turnUrl.isNotEmpty && turnUser.isNotEmpty && turnCredential.isNotEmpty)
+        {
+          'urls': turnUrl,
+          'username': turnUser,
+          'credential': turnCredential,
+        },
+    ];
     final pc = await createPeerConnection({
-      'iceServers': [
-        {'urls': 'stun:stun.l.google.com:19302'},
-      ],
+      'iceServers': iceServers,
       'sdpSemantics': 'unified-plan',
     });
     _pc = pc;
@@ -149,6 +160,9 @@ class DirectFileTransfer {
   }) async {
     if (_closed) throw StateError('Direct transfer is closed.');
     final file = File(path);
+    if (size < 1 || size > _maxTransferBytes) {
+      throw StateError('Files must be between 1 byte and 512 MB.');
+    }
     if (!await file.exists() || await file.length() != size) {
       throw StateError('The original file changed before transfer.');
     }
@@ -175,6 +189,10 @@ class DirectFileTransfer {
         await channel.send(RTCDataChannelMessage.fromBinary(chunk));
         offset = end;
         sent += chunk.length;
+        // Keep the native WebRTC send queue bounded on slower mobile links.
+        if (sent % (256 * 1024) < chunk.length) {
+          await Future<void>.delayed(const Duration(milliseconds: 4));
+        }
       }
       if (channel.state != RTCDataChannelState.RTCDataChannelOpen) {
         throw StateError('Direct connection closed before the file finished.');
@@ -201,12 +219,22 @@ class DirectFileTransfer {
     }
     if (event['type'] == 'file_start') {
       await _discardPartial();
+      final declaredSize = (event['size'] as num?)?.toInt() ?? -1;
+      final incomingName = event['name'] as String?;
+      if (declaredSize < 1 ||
+          declaredSize > _maxTransferBytes ||
+          incomingName == null ||
+          incomingName.isEmpty ||
+          incomingName.length > 180) {
+        onStatus('Incoming file rejected: invalid name or size (maximum 512 MB).');
+        return;
+      }
       final temp = Directory.systemTemp;
-      final name = (event['name'] as String? ?? 'attachment').replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+      final name = incomingName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
       _incomingFile = File('${temp.path}/mickey-in-${DateTime.now().microsecondsSinceEpoch}-$name');
       _incomingSink = _incomingFile!.openWrite();
-      _incomingName = event['name'] as String? ?? name;
-      _incomingSize = (event['size'] as num?)?.toInt() ?? -1;
+      _incomingName = incomingName;
+      _incomingSize = declaredSize;
       _receivedSize = 0;
       onStatus('Receiving $_incomingName…');
     } else if (event['type'] == 'file_end') {
