@@ -174,7 +174,7 @@ class _ChatterShellState extends State<ChatterShell> {
   Future<void> _importEncryptedBackup() async {
     FilePickerResult? picked;
     try {
-      picked = await FilePicker.pickFiles(
+      picked = await FilePicker.platform.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['chatterbackup'],
         withData: false,
@@ -1099,7 +1099,7 @@ class _ConversationPageState extends State<_ConversationPage> {
 
   Future<void> _pickAttachments(FileType type, String kind) async {
     try {
-      final result = await FilePicker.pickFiles(
+      final result = await FilePicker.platform.pickFiles(
         type: type,
         allowMultiple: true,
         withData: false,
