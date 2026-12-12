@@ -296,17 +296,8 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
             ? OtpType.recovery
             : OtpType.email,
       );
-      if (_passwordRecovery) {
-        await _client.auth.updateUser(
-          UserAttributes(password: _newPassword.text),
-        );
-        _passwordRecovery = false;
-        _awaitingCode = false;
-        _newPassword.clear();
-        _code.clear();
-        if (mounted) setState(() => _message = 'Password updated. Sign in with your new password.');
-        await _client.auth.signOut();
-      }
+      // Recovery links and recovery OTPs both emit passwordRecovery.
+      // AuthGate routes both to the same dedicated new-password screen.
     } on AuthException {
       if (mounted) setState(() => _error = 'That code is invalid or expired. Request a new code and try again.');
     } catch (_) {
