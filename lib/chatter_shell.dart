@@ -145,14 +145,55 @@ class _ChatterShellState extends State<ChatterShell> {
     return result;
   }
 
+  static const String _backupAttachmentPrefix = '@mickey-attachment:';
+
+  Map<String, dynamic>? _backupAttachmentMetadata(String message) {
+    if (!message.startsWith(_backupAttachmentPrefix)) return null;
+    try {
+      return Map<String, dynamic>.from(jsonDecode(message.substring(_backupAttachmentPrefix.length)) as Map);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> _exportEncryptedBackup() async {
     final passphrase = await _requestBackupPassphrase(confirm: true);
     if (passphrase == null || !mounted) return;
     File? exportFile;
+    final temporaryFiles = <File>[];
     try {
+      final chats = widget.store.loadChats();
+      final found = <String, Map<String, dynamic>>{};
+      for (final chat in chats) {
+        final messages = chat['messages'];
+        if (messages is! List) continue;
+        for (final message in messages.whereType<String>()) {
+          final metadata = _backupAttachmentMetadata(message);
+          final id = metadata?['id'];
+          if (metadata != null && id is String && id.isNotEmpty) found[id] = metadata;
+        }
+      }
+      final attachments = <ChatterBackupAttachment>[];
+      var totalBytes = 0;
+      for (final metadata in found.values) {
+        final temp = await AttachmentVault.decryptToTemporary(metadata);
+        temporaryFiles.add(temp);
+        final bytes = await temp.readAsBytes();
+        totalBytes += bytes.length;
+        if (totalBytes > EncryptedBackupService.maxAttachmentBytes) {
+          throw const FormatException('Attachments exceed the 18 MB backup safety limit. Back up larger files separately.');
+        }
+        attachments.add(ChatterBackupAttachment(
+          id: metadata['id'] as String,
+          name: metadata['name'] as String? ?? 'Attachment',
+          kind: metadata['kind'] as String? ?? 'file',
+          bytes: bytes,
+        ));
+      }
       final bytes = await EncryptedBackupService.encrypt(
         contacts: widget.store.loadContacts(),
-        chats: widget.store.loadChats(),
+        chats: chats,
+        attachments: attachments,
         passphrase: passphrase,
       );
       final directory = await getTemporaryDirectory();
@@ -161,19 +202,23 @@ class _ChatterShellState extends State<ChatterShell> {
       await SharePlus.instance.share(ShareParams(
         files: [XFile(exportFile.path)],
         subject: 'Mickey Chatbox encrypted backup',
-        text: 'This backup is encrypted. Keep your passphrase separate from the file.',
+        text: 'This backup includes conversations and their attachments. Keep your passphrase separate from the file.',
       ));
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Backup export failed: $error')));
     } finally {
+      for (final file in temporaryFiles) {
+        try { if (await file.exists()) await file.delete(); } catch (_) {}
+      }
       try {
         if (exportFile != null && await exportFile.exists()) await exportFile.delete();
       } catch (_) {
-        // The file is encrypted; a later cache cleanup can remove it if needed.
+        // The encrypted export can be removed by normal temporary-file cleanup.
       }
     }
   }
+
   Future<void> _importEncryptedBackup() async {
     FilePickerResult? picked;
     try {
@@ -194,13 +239,11 @@ class _ChatterShellState extends State<ChatterShell> {
       if (selectedFile.path != null) {
         final backupFile = File(selectedFile.path!);
         final size = await backupFile.length();
-        if (!mounted) return;
-        if (size > 10 * 1024 * 1024) {
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Backup file exceeds the 10 MB safety limit.')));
+        if (size > EncryptedBackupService.maxBackupBytes) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Backup file exceeds the 36 MB safety limit.')));
           return;
         }
         bytes = await backupFile.readAsBytes();
-        if (!mounted) return;
       } else {
         bytes = selectedFile.bytes;
       }
@@ -216,6 +259,8 @@ class _ChatterShellState extends State<ChatterShell> {
     }
     final passphrase = await _requestBackupPassphrase(confirm: false);
     if (passphrase == null || !mounted) return;
+    final stagedAttachments = <Map<String, dynamic>>[];
+    final temporaryFiles = <File>[];
     try {
       final backup = await EncryptedBackupService.decrypt(bytes: bytes, passphrase: passphrase);
       if (!mounted) return;
@@ -223,7 +268,9 @@ class _ChatterShellState extends State<ChatterShell> {
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Restore this backup?'),
-          content: const Text('Restoring replaces the contacts and chat history currently stored on this device.'),
+          content: Text(
+            'Restoring replaces your contacts and chat history and restores ${backup.attachments.length} attachment(s). Existing local data will be replaced.',
+          ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
             FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Replace local data')),
@@ -231,19 +278,61 @@ class _ChatterShellState extends State<ChatterShell> {
         ),
       );
       if (confirmed != true || !mounted) return;
-      await widget.store.replaceAll(contacts: backup.contacts, chats: backup.chats);
+
+      final restoredById = <String, Map<String, dynamic>>{};
+      final directory = await getTemporaryDirectory();
+      for (final attachment in backup.attachments) {
+        final temp = File('${directory.path}/chatter-restore-${DateTime.now().microsecondsSinceEpoch}-${attachment.id.hashCode}.tmp');
+        temporaryFiles.add(temp);
+        await temp.writeAsBytes(attachment.bytes, flush: true);
+        final metadata = await AttachmentVault.save(
+          sourcePath: temp.path,
+          fileName: attachment.name,
+          originalSize: attachment.bytes.length,
+          kind: attachment.kind,
+        );
+        stagedAttachments.add(metadata);
+        restoredById[attachment.id] = metadata;
+      }
+
+      final restoredChats = backup.chats.map((chat) {
+        final copy = Map<String, dynamic>.from(chat);
+        final messages = (copy['messages'] as List).cast<String>().map((message) {
+          final oldMetadata = _backupAttachmentMetadata(message);
+          final oldId = oldMetadata?['id'];
+          if (oldMetadata == null || oldId is! String) return message;
+          final replacement = restoredById[oldId];
+          if (replacement == null) {
+            throw FormatException('A conversation references a missing attachment: ${oldMetadata['name'] ?? oldId}');
+          }
+          return '$_backupAttachmentPrefix${jsonEncode(replacement)}';
+        }).toList();
+        copy['messages'] = messages;
+        return copy;
+      }).toList();
+
+      await widget.store.replaceAll(contacts: backup.contacts, chats: restoredChats);
       if (!mounted) return;
       setState(() {
         _contacts..clear()..addAll(backup.contacts);
-        _chats..clear()..addAll(backup.chats.map(_Chat.fromMap));
+        _chats..clear()..addAll(restoredChats.map(_Chat.fromMap));
         _tab = 0;
       });
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Encrypted backup restored on this device.')));
+      stagedAttachments.clear();
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Encrypted backup and attachments restored on this device.')));
     } catch (error) {
+      for (final metadata in stagedAttachments) {
+        try { await AttachmentVault.deleteStoredAttachment(metadata); } catch (_) {}
+      }
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Backup restore failed: $error')));
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Backup restore failed. Existing conversations were kept: $error')));
+    } finally {
+      for (final file in temporaryFiles) {
+        try { if (await file.exists()) await file.delete(); } catch (_) {}
+      }
     }
   }
+
   Future<void> _deleteAccount() async {
     final client = _availableSupabaseClient;
     final user = client?.auth.currentUser;
