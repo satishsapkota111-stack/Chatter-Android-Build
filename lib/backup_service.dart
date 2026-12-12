@@ -25,8 +25,8 @@ class EncryptedBackupService {
   static const int _iterations = 2;
   static const int _memoryKiB = 19 * 1024;
   static const int _parallelism = 1;
-  static const int maxAttachmentBytes = 24 * 1024 * 1024;
-  static const int maxBackupBytes = 36 * 1024 * 1024;
+  static const int maxAttachmentBytes = 18 * 1024 * 1024;
+  static const int maxBackupBytes = 30 * 1024 * 1024;
   static const String _aadText = 'chatter-encrypted-backup-v';
   static final AesGcm _cipher = AesGcm.with256bits();
   static final Argon2id _kdf = Argon2id(memory: _memoryKiB, parallelism: _parallelism, iterations: _iterations, hashLength: 32);
@@ -43,7 +43,7 @@ class EncryptedBackupService {
     for (final attachment in attachments) {
       attachmentBytes += attachment.bytes.length;
       if (attachmentBytes > maxAttachmentBytes) {
-        throw const FormatException('Attachments exceed the 24 MB backup safety limit. Back up larger files separately.');
+        throw const FormatException('Attachments exceed the 18 MB backup safety limit. Back up larger files separately.');
       }
       attachmentPayload.add(<String, dynamic>{
         'id': attachment.id, 'name': attachment.name, 'kind': attachment.kind,
@@ -68,7 +68,7 @@ class EncryptedBackupService {
       'ciphertext': base64Encode(box.cipherText), 'mac': base64Encode(box.mac.bytes),
     };
     final result = Uint8List.fromList(utf8.encode(jsonEncode(envelope)));
-    if (result.length > maxBackupBytes) throw const FormatException('Encrypted backup exceeds the 36 MB safety limit.');
+    if (result.length > maxBackupBytes) throw const FormatException('Encrypted backup exceeds the 30 MB safety limit.');
     return result;
   }
 
