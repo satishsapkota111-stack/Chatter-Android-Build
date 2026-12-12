@@ -30,7 +30,7 @@ class SettingsView extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         Card(child: ListTile(leading: const Icon(Icons.lock_outline), title: const Text('Privacy and security'), subtitle: const Text('Manage local data, encrypted backups and account deletion'), trailing: const Icon(Icons.chevron_right), onTap: () => ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Open Privacy from the main menu to manage these controls.'))))),
-        Card(child: const ListTile(leading: Icon(Icons.phone_android_outlined), title: Text('About Mickey Chatbox'), subtitle: Text('Your conversations and attachments stay stored on your device.'))),
+        Card(child: const ListTile(leading: Icon(Icons.phone_android_outlined), title: Text('About Mickey Chatbox'), subtitle: Text('Simple, familiar messaging without the clutter.'))),
       ],
     );
   }
