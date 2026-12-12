@@ -45,9 +45,8 @@ class ChatterShell extends StatefulWidget {
 }
 
 class _Chat {
-  _Chat(this.name, {this.peerId, this.preview = 'Start a conversation', this.nickname = '', String draft = '', List<String>? messages})
-      : draft = draft,
-        messages = messages ?? <String>[];
+  _Chat(this.name, {this.peerId, this.preview = 'Start a conversation', this.nickname = '', this.draft = '', List<String>? messages})
+      : messages = messages ?? <String>[];
 
   factory _Chat.fromMap(Map<String, dynamic> value) => _Chat(
         value['name'] as String,
@@ -192,11 +191,13 @@ class _ChatterShellState extends State<ChatterShell> {
       if (selectedFile.path != null) {
         final backupFile = File(selectedFile.path!);
         final size = await backupFile.length();
+        if (!mounted) return;
         if (size > 10 * 1024 * 1024) {
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Backup file exceeds the 10 MB safety limit.')));
           return;
         }
         bytes = await backupFile.readAsBytes();
+        if (!mounted) return;
       } else {
         bytes = selectedFile.bytes;
       }
@@ -205,6 +206,7 @@ class _ChatterShellState extends State<ChatterShell> {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not read backup file: $error')));
       return;
     }
+    if (!mounted) return;
     if (bytes == null) {
       ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not read the selected backup file.')));
       return;
@@ -347,8 +349,7 @@ class _ChatterShellState extends State<ChatterShell> {
       builder: (context) => AlertDialog(
         title: const Text('Add a contact'),
         content: TextField(
-          controller: controller,
-          autofocus: true,
+          controller: controller,          autofocus: true,
           textCapitalization: TextCapitalization.words,
           decoration: const InputDecoration(hintText: 'Name'),
           onSubmitted: (value) => Navigator.pop(context, value.trim()),
@@ -697,8 +698,7 @@ class _ChatsView extends StatelessWidget {
                     final name = contacts[index];
                     return InkWell(
                       onTap: () => onChatContact(name),
-                      child: SizedBox(
-                        width: 62,
+                      child: SizedBox(                        width: 62,
                         child: Column(children: [
                           CircleAvatar(radius: 25, child: Text(name.characters.first.toUpperCase())),
                           const SizedBox(height: 5),
@@ -1047,8 +1047,7 @@ class _ConversationPageState extends State<_ConversationPage> {
       try {
         final now = DateTime.now();
         await session.send(
-          peerId: peerId,
-          messageId: '${now.microsecondsSinceEpoch}',
+          peerId: peerId,          messageId: '${now.microsecondsSinceEpoch}',
           text: value,
           sentAt: now,
         );
@@ -1135,6 +1134,7 @@ class _ConversationPageState extends State<_ConversationPage> {
       if (!mounted) return;
       widget.onChanged();
       await widget.onPersist();
+      if (!mounted) return;
       setState(() {});
       final sentLive = widget.chat.peerId != null;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -1217,7 +1217,7 @@ class _ConversationPageState extends State<_ConversationPage> {
                   final incoming = message.startsWith(_incomingPrefix);
                   final visibleMessage = incoming ? message.substring(_incomingPrefix.length) : message;
                   return Dismissible(
-                    key: ValueKey<String>('message-${index}-${message.hashCode}'),
+                    key: ValueKey<String>('message-$index-${message.hashCode}'),
                     direction: DismissDirection.endToStart,
                     background: Container(
                       alignment: Alignment.centerRight,
