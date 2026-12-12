@@ -16,6 +16,13 @@ Future<void> main() async {
       url: AuthGate.supabaseUrl,
       publishableKey: AuthGate.supabaseAnonKey,
     );
+    Supabase.instance.client.auth.onAuthStateChange.listen((state) {
+      if (state.event == AuthChangeEvent.passwordRecovery) {
+        chatterPasswordRecoveryPending = true;
+      } else if (state.event == AuthChangeEvent.signedOut) {
+        chatterPasswordRecoveryPending = false;
+      }
+    });
   }
   try {
     await Firebase.initializeApp();
