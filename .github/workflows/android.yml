@@ -60,7 +60,7 @@ jobs:
               text = re.sub(r'android:allowBackup="[^"]*"', 'android:allowBackup="false"', text, count=1)
           else:
               text = text.replace('<application', '<application\n        android:allowBackup="false"', 1)
-          text = re.sub(r'android:label="[^"]*"', 'android:label="Chatter"', text, count=1)
+          text = re.sub(r'android:label="[^"]*"', 'android:label="Mickey Chatbox"', text, count=1)
           manifest.write_text(text, encoding='utf-8')
           PY
 
@@ -79,7 +79,7 @@ jobs:
       - name: Upload Android APK
         uses: actions/upload-artifact@v4
         with:
-          name: chatter-android-release
+          name: mickey-chatbox-android-release
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
