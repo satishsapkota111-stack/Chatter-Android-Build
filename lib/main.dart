@@ -22,6 +22,8 @@ Future<void> main() async {
       } else if (state.event == AuthChangeEvent.signedOut) {
         chatterPasswordRecoveryPending = false;
       }
+    }, onError: (Object error, StackTrace stackTrace) {
+      debugPrint('Authentication event stream error: $error');
     });
   }
   try {
