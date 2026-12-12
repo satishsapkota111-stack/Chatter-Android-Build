@@ -1,0 +1,80 @@
+name: Chatter Android verification and release build
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chatter-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-and-build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android platform scaffold if missing
+        run: |
+          if [ ! -d android ]; then
+            flutter create --platforms=android --org app.chatter.mobile --project-name chatter .
+          fi
+
+      - name: Configure Android identity and optional Firebase Messaging
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: python3 tool/configure_android.py
+
+      - name: Disable Android automatic backup for local encryption keys
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          manifest = Path('android/app/src/main/AndroidManifest.xml')
+          text = manifest.read_text(encoding='utf-8')
+          if 'android:allowBackup=' in text:
+              text = re.sub(r'android:allowBackup="[^"]*"', 'android:allowBackup="false"', text, count=1)
+          else:
+              text = text.replace('<application', '<application\n        android:allowBackup="false"', 1)
+          text = re.sub(r'android:label="[^"]*"', 'android:label="Chatter"', text, count=1)
+          manifest.write_text(text, encoding='utf-8')
+          PY
+
+      - name: Resolve dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart
+        run: flutter analyze
+
+      - name: Run automated tests
+        run: flutter test --reporter expanded
+
+      - name: Build release APK
+        run: flutter build apk --release --target-platform android-arm64
+
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatter-android-release
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
