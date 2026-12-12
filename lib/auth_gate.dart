@@ -6,6 +6,8 @@ import 'chatter_shell.dart';
 import 'local_vault.dart';
 import 'push_notification_service.dart';
 
+bool chatterPasswordRecoveryPending = false;
+
 class AuthGate extends StatelessWidget {
   const AuthGate({super.key});
 
@@ -31,7 +33,7 @@ class AuthGate extends StatelessWidget {
     return StreamBuilder<AuthState>(
       stream: Supabase.instance.client.auth.onAuthStateChange,
       builder: (context, snapshot) {
-        if (snapshot.data?.event == AuthChangeEvent.passwordRecovery) return const _PasswordRecoveryPage();
+        if (chatterPasswordRecoveryPending || snapshot.data?.event == AuthChangeEvent.passwordRecovery) return const _PasswordRecoveryPage();
         final user = Supabase.instance.client.auth.currentUser;
         if (user == null) return const _EmailAuthPage();
         return _AccountHome(key: ValueKey(user.id), userId: user.id);
