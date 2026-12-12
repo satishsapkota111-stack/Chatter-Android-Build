@@ -962,9 +962,9 @@ class _PrivacyView extends StatelessWidget {
       const SizedBox(height: 8),
       const Text('Your account and user-ID contact list use Supabase. Your local conversations and drafts remain on this device; message delivery is not connected yet.'),
       const SizedBox(height: 20),
-      const _PrivacyItem(icon: Icons.phone_android, title: 'Your device, your data', detail: 'Contacts and conversations are encrypted on this device. The database key is held in platform secure storage.'),
-      const _PrivacyItem(icon: Icons.lock_outline, title: 'Local data encryption is enabled', detail: 'This protects saved data at rest. It is not end-to-end encryption, and messages are not sent to other people yet.'),
-      const _PrivacyItem(icon: Icons.cloud_off_outlined, title: 'Messages stay on this device', detail: 'Contacts added by shareable user ID are stored in the account directory. Conversations and drafts are not uploaded or delivered yet.'),
+      const _PrivacyItem(icon: Icons.phone_android, title: 'Your conversations', detail: 'Your chat history and attachments are kept in the app on your device.'),
+      const _PrivacyItem(icon: Icons.lock_outline, title: 'Encryption', detail: 'Saved app data is encrypted on your device. This is different from end-to-end encryption between people.'),
+      const _PrivacyItem(icon: Icons.cloud_off_outlined, title: 'Messaging status', detail: 'Live message delivery is not connected in this test build. Contact discovery uses the account service.'),
       const SizedBox(height: 12),
       OutlinedButton.icon(onPressed: onExport, icon: const Icon(Icons.ios_share), label: const Text('Export encrypted backup')),
       const SizedBox(height: 8),
@@ -1168,7 +1168,7 @@ class _ConversationPageState extends State<_ConversationPage> {
           children: [
             ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.person_outline), title: const Text('Contact'), subtitle: Text(widget.chat.displayName)),
             ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.wifi_outlined), title: const Text('Connection'), subtitle: Text(_liveStatus)),
-            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.lock_outline), title: const Text('Storage'), subtitle: const Text('Messages are stored encrypted on this device')),
+            ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(Icons.verified_user_outlined), title: const Text('Privacy'), subtitle: const Text('Review how Mickey Chatbox protects your conversations')),
           ],
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(context), child: const Text('Close'))],
@@ -1393,7 +1393,7 @@ class _ConversationPageState extends State<_ConversationPage> {
     body: Column(children: [
       Expanded(
         child: widget.chat.messages.isEmpty
-            ? const _EmptyState(icon: Icons.mark_chat_unread_outlined, title: 'Say hello', message: 'Messages are saved encrypted on this device. Sending to another person is not connected yet.')
+            ? const _EmptyState(icon: Icons.mark_chat_unread_outlined, title: 'Say hello', message: 'Start a conversation. Live messaging is being prepared for this test release.')
             : ListView.builder(
                 padding: const EdgeInsets.all(16),
                 itemCount: widget.chat.messages.length,
