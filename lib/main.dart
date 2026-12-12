@@ -56,7 +56,7 @@ class _ChatterAppState extends State<ChatterApp> {
   Widget build(BuildContext context) {
     const seed = Color(0xFF7167E8);
     return MaterialApp(
-      title: 'Chatter',
+      title: 'Mickey Chatbox',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _messengerKey,
       theme: ThemeData(
