@@ -1,0 +1,70 @@
+name: Transfer Mickey Chatbox APK to private Chatter
+
+on:
+  push:
+    paths:
+      - .github/transfer-mickey-chatbox.trigger
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mickey-chatbox-private-apk-transfer
+  cancel-in-progress: false
+
+jobs:
+  transfer:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    steps:
+      - name: Download and verify the pinned public release
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/mickey-transfer"
+          cd "$RUNNER_TEMP/mickey-transfer"
+          curl --fail --location --retry 3 --retry-all-errors \
+            --output Mickey-Chatbox.apk \
+            https://github.com/satishsapkota111-stack/Chatter-Android-Build/releases/download/android-build-52/app-release.apk
+          test "$(stat -c%s Mickey-Chatbox.apk)" = "55847274"
+          echo "7e6dd1125fe405fedf180b596a5b56e7fb4ed93d68b3f6e1095d092cc4a6235c  Mickey-Chatbox.apk" | sha256sum --check
+          unzip -t Mickey-Chatbox.apk
+          sha256sum Mickey-Chatbox.apk > Mickey-Chatbox.apk.sha256
+
+      - name: Copy verified APK into the private repository
+        env:
+          CHATTER_PRIVATE_REPO_TOKEN: ${{ secrets.CHATTER_PRIVATE_REPO_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "$CHATTER_PRIVATE_REPO_TOKEN"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "$CHATTER_PRIVATE_REPO_TOKEN" | base64 -w0)"
+          PRIVATE_DIR="$RUNNER_TEMP/private-chatter"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH_HEADER" \
+            clone --depth 1 --branch main \
+            https://github.com/satishsapkota111-stack/Chatter.git "$PRIVATE_DIR"
+          unset AUTH_HEADER CHATTER_PRIVATE_REPO_TOKEN
+
+          DEST="$PRIVATE_DIR/device-bridge/downloads/Mickey-Chatbox.apk"
+          mkdir -p "$(dirname "$DEST")"
+          if [ -f "$DEST" ]; then
+            if cmp -s "$DEST" "$RUNNER_TEMP/mickey-transfer/Mickey-Chatbox.apk"; then
+              echo "Private repository already contains the exact verified APK; no overwrite needed."
+              exit 0
+            fi
+            echo "Refusing to overwrite a different existing APK."
+            exit 1
+          fi
+
+          cp "$RUNNER_TEMP/mickey-transfer/Mickey-Chatbox.apk" "$DEST"
+          cp "$RUNNER_TEMP/mickey-transfer/Mickey-Chatbox.apk.sha256" "$DEST.sha256"
+          echo "7e6dd1125fe405fedf180b596a5b56e7fb4ed93d68b3f6e1095d092cc4a6235c  $DEST" | sha256sum --check
+
+          git -C "$PRIVATE_DIR" config user.name "github-actions[bot]"
+          git -C "$PRIVATE_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C "$PRIVATE_DIR" add device-bridge/downloads/Mickey-Chatbox.apk device-bridge/downloads/Mickey-Chatbox.apk.sha256
+          git -C "$PRIVATE_DIR" commit -m "Add verified Mickey Chatbox APK from public build"
+          AUTH_HEADER="$(printf 'x-access-token:%s' "${{ secrets.CHATTER_PRIVATE_REPO_TOKEN }}" | base64 -w0)"
+          git -C "$PRIVATE_DIR" -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH_HEADER" push origin HEAD:main
+          unset AUTH_HEADER
