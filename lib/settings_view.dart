@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-class _SettingsView extends StatelessWidget {
-  const _SettingsView({required this.themeMode, required this.onThemeModeChanged});
+class SettingsView extends StatelessWidget {
+  const SettingsView({required this.themeMode, required this.onThemeModeChanged});
 
   final ThemeMode themeMode;
   final ValueChanged<ThemeMode>? onThemeModeChanged;
