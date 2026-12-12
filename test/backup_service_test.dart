@@ -74,4 +74,55 @@ void main() {
       throwsA(isA<FormatException>()),
     );
   });
+  test('encrypted backup round-trips attachment bytes and metadata', () async {
+    final original = Uint8List.fromList(List<int>.generate(4096, (index) => index % 251));
+    final bytes = await EncryptedBackupService.encrypt(
+      contacts: <String>['Mina'],
+      chats: <Map<String, dynamic>>[
+        <String, dynamic>{
+          'name': 'Mina',
+          'preview': '📎 photo.jpg',
+          'messages': <String>[
+            '@mickey-attachment:{"id":"attachment-1","name":"photo.jpg","size":4096,"kind":"photo","path":"/private/source/photo.mcbx"}',
+          ],
+        },
+      ],
+      attachments: <ChatterBackupAttachment>[
+        ChatterBackupAttachment(
+          id: 'attachment-1',
+          name: 'photo.jpg',
+          kind: 'photo',
+          bytes: original,
+        ),
+      ],
+      passphrase: 'correct horse battery staple',
+    );
+
+    expect(utf8.decode(bytes), isNot(contains('photo.jpg')));
+    final restored = await EncryptedBackupService.decrypt(
+      bytes: bytes,
+      passphrase: 'correct horse battery staple',
+    );
+    expect(restored.attachments, hasLength(1));
+    expect(restored.attachments.single.name, 'photo.jpg');
+    expect(restored.attachments.single.kind, 'photo');
+    expect(restored.attachments.single.bytes, original);
+    expect(restored.chats.single['messages'], hasLength(1));
+  });
+
+  test('attachment size cap is enforced before encryption', () async {
+    final tooLarge = Uint8List(EncryptedBackupService.maxAttachmentBytes + 1);
+    await expectLater(
+      EncryptedBackupService.encrypt(
+        contacts: <String>[],
+        chats: <Map<String, dynamic>>[],
+        attachments: <ChatterBackupAttachment>[
+          ChatterBackupAttachment(id: 'large', name: 'large.bin', kind: 'file', bytes: tooLarge),
+        ],
+        passphrase: 'correct horse battery staple',
+      ),
+      throwsA(isA<FormatException>()),
+    );
+  });
+
 }
