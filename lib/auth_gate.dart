@@ -70,7 +70,7 @@ class _AccountHomeState extends State<_AccountHome> {
         );
       }
       if (!snapshot.hasData) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-      return Mickey ChatboxShell(store: snapshot.data!);
+      return ChatterShell(store: snapshot.data!);
     },
   );
 }
