@@ -1,0 +1,152 @@
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+/// Client API for the temporary offline queue.
+///
+/// IMPORTANT: [ciphertext] must be produced by the app's reviewed end-to-end
+/// encryption layer before this service is called. This class deliberately
+/// accepts no plaintext message field and never encrypts or decrypts content.
+class OfflineDeliveryService {
+  OfflineDeliveryService({SupabaseClient? client})
+      : _client = client ?? Supabase.instance.client;
+
+  final SupabaseClient _client;
+
+  String get _userId {
+    final id = _client.auth.currentUser?.id;
+    if (id == null) throw StateError('Sign in before using offline delivery.');
+    return id;
+  }
+
+  /// Queue a client-encrypted message for one contact.
+  /// A push is best-effort: a notification failure never loses the queued
+  /// envelope. The push function sends a generic alert, never message text.
+  Future<String> enqueue({
+    required String recipientId,
+    required String clientMessageId,
+    required String ciphertext,
+    required String nonce,
+    required int protocolVersion,
+  }) async {
+    final senderId = _userId;
+    if (recipientId == senderId) {
+      throw ArgumentError('A message cannot be sent to the same account.');
+    }
+    if (ciphertext.trim().isEmpty || ciphertext.length > 65536) {
+      throw ArgumentError.value(
+        ciphertext.length,
+        'ciphertext',
+        'invalid encrypted payload size',
+      );
+    }
+    if (nonce.length < 16 || nonce.length > 128) {
+      throw ArgumentError.value(nonce.length, 'nonce', 'invalid nonce length');
+    }
+    if (protocolVersion < 1) {
+      throw ArgumentError.value(protocolVersion, 'protocolVersion');
+    }
+
+    final now = DateTime.now().toUtc();
+    final inserted = await _client.from('message_envelopes').insert({
+      'sender_id': senderId,
+      'recipient_id': recipientId,
+      'client_message_id': clientMessageId,
+      'ciphertext': ciphertext,
+      'nonce': nonce,
+      'protocol_version': protocolVersion,
+      'created_at': now.toIso8601String(),
+      'expires_at': now.add(const Duration(days: 7)).toIso8601String(),
+    }).select('id').single();
+
+    final envelopeId = inserted['id'] as String;
+    try {
+      await notifyRecipient(envelopeId);
+    } catch (_) {
+      // The envelope remains queued. The recipient will fetch it on next sync.
+    }
+    return envelopeId;
+  }
+
+  /// Read unexpired encrypted envelopes addressed to the signed-in account.
+  Future<List<Map<String, dynamic>>> fetchPending({int limit = 100}) async {
+    if (limit < 1 || limit > 100) {
+      throw ArgumentError.value(limit, 'limit', 'must be between 1 and 100');
+    }
+    final userId = _userId;
+    await _client.rpc('purge_expired_message_envelopes');
+    final rows = await _client
+        .from('message_envelopes')
+        .select(
+          'id,sender_id,client_message_id,ciphertext,nonce,protocol_version,created_at,expires_at',
+        )
+        .eq('recipient_id', userId)
+        .gt('expires_at', DateTime.now().toUtc().toIso8601String())
+        .order('created_at')
+        .limit(limit);
+    return List<Map<String, dynamic>>.from(rows);
+  }
+
+  /// Acknowledge only after decryption and durable local persistence succeed.
+  Future<void> acknowledge(String envelopeId) async {
+    final userId = _userId;
+    await _client
+        .from('message_envelopes')
+        .delete()
+        .eq('id', envelopeId)
+        .eq('recipient_id', userId);
+  }
+
+  /// Process pending envelopes in order. The callback must decrypt and save
+  /// each message locally; failed items remain queued for the next sync.
+  Future<int> deliverPending({
+    required Future<void> Function(Map<String, dynamic> envelope)
+        decryptAndPersistLocally,
+    int limit = 100,
+  }) async {
+    final pending = await fetchPending(limit: limit);
+    var delivered = 0;
+    for (final envelope in pending) {
+      try {
+        await decryptAndPersistLocally(envelope);
+        await acknowledge(envelope['id'] as String);
+        delivered += 1;
+      } catch (_) {
+        // Do not delete an envelope that could not be saved locally.
+      }
+    }
+    return delivered;
+  }
+
+  /// Register this installation's FCM token after Firebase Messaging has
+  /// initialized and the user has granted notification permission.
+  Future<String> registerPushToken({
+    required String token,
+    required String platform,
+    String deviceLabel = 'Mickey Chatbox',
+  }) async {
+    final result = await _client.rpc('register_push_device', params: {
+      'target_fcm_token': token,
+      'target_platform': platform,
+      'target_device_label': deviceLabel,
+    });
+    return result as String;
+  }
+
+  /// Remove this installation's token on sign-out or notification opt-out.
+  Future<void> unregisterPushToken(String token) async {
+    final userId = _userId;
+    await _client
+        .from('push_devices')
+        .delete()
+        .eq('user_id', userId)
+        .eq('fcm_token', token);
+  }
+
+  /// Ask the server to send a generic push alert. Message text is never sent
+  /// to FCM. A missing FCM service-account secret returns a configuration error.
+  Future<void> notifyRecipient(String envelopeId) async {
+    await _client.functions.invoke(
+      'send-message-push',
+      body: {'envelope_id': envelopeId},
+    );
+  }
+}
