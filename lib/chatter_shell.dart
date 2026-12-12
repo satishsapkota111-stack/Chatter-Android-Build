@@ -910,7 +910,7 @@ class _ConversationPageState extends State<_ConversationPage> {
     try {
       final session = await LiveChatSession.connect(
         peerId: peerId,
-        onMessage: (message) {
+        onMessage: (message) async {
           if (!mounted) return;
           final text = message['text'] as String?;
           if (text == null || text.isEmpty) return;
