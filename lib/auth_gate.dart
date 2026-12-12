@@ -70,7 +70,7 @@ class _AccountHomeState extends State<_AccountHome> {
         );
       }
       if (!snapshot.hasData) return const Scaffold(body: Center(child: CircularProgressIndicator()));
-      return ChatterShell(store: snapshot.data!);
+      return Mickey ChatboxShell(store: snapshot.data!);
     },
   );
 }
@@ -240,7 +240,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
                   children: [
                     const Icon(Icons.chat_bubble_rounded, size: 48, color: Color(0xFF7167E8)),
                     const SizedBox(height: 14),
-                    Text('Chatter', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
+                    Text('Mickey Chatbox', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
                     Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
                     const SizedBox(height: 24),
@@ -287,7 +287,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
                       ),
                       TextButton(
                         onPressed: _busy ? null : () => setState(() { _register = !_register; _useOtp = false; _error = null; _message = null; }),
-                        child: Text(_register ? 'Already registered? Sign in' : 'New to Chatter? Create an account'),
+                        child: Text(_register ? 'Already registered? Sign in' : 'New to Mickey Chatbox? Create an account'),
                       ),
                       if (!_register)
                         TextButton(onPressed: _busy ? null : _forgotPassword, child: const Text('Forgot password?')),
