@@ -12,9 +12,9 @@ class MessageCrypto {
   static const _storage = FlutterSecureStorage(
     aOptions: AndroidOptions(resetOnError: false),
   );
-  static const _x25519 = X25519();
-  static const _aes = AesGcm.with256bits();
-  static const _hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
+  static final _x25519 = X25519();
+  static final _aes = AesGcm.with256bits();
+  static final _hkdf = Hkdf(hmac: Hmac.sha256(), outputLength: 32);
 
   final String _selfId;
   final String _peerId;
