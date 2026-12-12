@@ -1,7 +1,7 @@
-# Chatter launch checklist
+# Mickey Chatbox launch checklist
 
 ## Brand and web presence
-- [x] Chatter visual identity selected: blue/purple gradient, overlapping chat bubbles and lock.
+- [x] Mickey Chatbox visual identity selected: blue/purple gradient, overlapping chat bubbles and lock.
 - [x] Responsive landing page draft.
 - [x] Privacy policy draft (must be finalized after data-flow audit).
 - [x] Terms draft (must be reviewed and completed).
