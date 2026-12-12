@@ -40,9 +40,14 @@ class LiveChatSession {
       if (raw is! Map) return;
       final message = Map<String, dynamic>.from(raw);
       if (message['to'] != selfId || message['from'] != peerId) return;
-      unawaited(onMessage(message).catchError((Object error) {
-        onStatus('Encrypted message could not be opened: $error');
-      }));
+      unawaited(() async {
+        try {
+          message['text'] = await crypto.decryptMessage(message);
+          await onMessage(message);
+        } catch (error) {
+          onStatus('Encrypted message could not be opened: $error');
+        }
+      }());
     }).onBroadcast(event: 'rtc_signal', callback: (payload) {
       final raw = payload['payload'] is Map ? payload['payload'] : payload;
       if (raw is! Map) return;
@@ -64,7 +69,7 @@ class LiveChatSession {
     if (_closed) throw StateError('This live chat is closed.');
     final selfId = Supabase.instance.client.auth.currentUser?.id;
     if (selfId == null) throw StateError('Your session has expired. Sign in again.');
-    if (peerId != _cryptoPeerId) {
+    if (peerId != _peerId) {
       throw StateError('The selected contact does not match this encrypted session.');
     }
     final encrypted = await _crypto.encryptMessage(
