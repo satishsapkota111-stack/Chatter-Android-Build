@@ -282,7 +282,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
         token: token,
         type: _passwordRecovery
             ? OtpType.recovery
-            : (_useOtp ? OtpType.email : OtpType.signup),
+            : OtpType.email,
       );
       if (_passwordRecovery) {
         await _client.auth.updateUser(
@@ -312,7 +312,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
       } else if (_useOtp) {
         await _client.auth.signInWithOtp(email: _normalizedEmail, shouldCreateUser: false);
       } else {
-        await _client.auth.resend(type: OtpType.signup, email: _normalizedEmail);
+        await _client.auth.resend(type: OtpType.signup, email: _normalizedEmail, emailRedirectTo: AuthGate.authRedirectUrl);
       }
       if (mounted) setState(() => _message = 'A new verification code has been requested.');
     } on AuthException {
