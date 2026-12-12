@@ -1,5 +1,6 @@
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -36,12 +37,34 @@ class ChatterApp extends StatefulWidget {
 
 class _ChatterAppState extends State<ChatterApp> {
   late final GlobalKey<ScaffoldMessengerState> _messengerKey;
+  static const _settingsStorage = FlutterSecureStorage();
+  ThemeMode _themeMode = ThemeMode.system;
 
   @override
   void initState() {
     super.initState();
     _messengerKey = GlobalKey<ScaffoldMessengerState>();
     chatterScaffoldMessengerKey = _messengerKey;
+    _loadThemeMode();
+  }
+
+  Future<void> _loadThemeMode() async {
+    try {
+      final saved = await _settingsStorage.read(key: 'mickey_chatbox_theme_mode');
+      if (!mounted || saved == null) return;
+      setState(() => _themeMode = switch (saved) { 'light' => ThemeMode.light, 'dark' => ThemeMode.dark, _ => ThemeMode.system });
+    } catch (_) {
+      // Keep the system theme if secure preferences are unavailable.
+    }
+  }
+
+  Future<void> _setThemeMode(ThemeMode mode) async {
+    setState(() => _themeMode = mode);
+    try {
+      await _settingsStorage.write(key: 'mickey_chatbox_theme_mode', value: switch (mode) { ThemeMode.light => 'light', ThemeMode.dark => 'dark', _ => 'system' });
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(_messengerKey.currentContext!).showSnackBar(const SnackBar(content: Text('Theme changed for this session, but could not be saved.')));
+    }
   }
 
   @override
@@ -88,7 +111,14 @@ class _ChatterAppState extends State<ChatterApp> {
           ),
         ),
       ),
-      home: widget.store == null ? const AuthGate() : ChatterShell(store: widget.store!),
+      themeMode: _themeMode,
+      darkTheme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark),
+        scaffoldBackgroundColor: const Color(0xFF10131B),
+        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF10131B), surfaceTintColor: Colors.transparent),
+      ),
+      home: widget.store == null ? const AuthGate() : ChatterShell(store: widget.store!, themeMode: _themeMode, onThemeModeChanged: _setThemeMode),
     );
   }
 }
