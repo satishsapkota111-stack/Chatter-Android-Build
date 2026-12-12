@@ -1,0 +1,312 @@
+import 'package:flutter_test/flutter_test.dart';
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:chatter/local_vault.dart';
+import 'package:chatter/main.dart';
+
+void main() {
+  testWidgets('Chatter opens with its primary navigation', (tester) async {
+    await tester.pumpWidget(ChatterApp(store: MemoryChatStore()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Chatter'), findsOneWidget);
+    expect(find.text('Chats'), findsOneWidget);
+    expect(find.text('Contacts'), findsOneWidget);
+    expect(find.text('Privacy'), findsOneWidget);
+    expect(find.text('Your space to talk.'), findsOneWidget);
+  });
+
+  testWidgets('navigation switches between empty sections', (tester) async {
+    await tester.pumpWidget(ChatterApp(store: MemoryChatStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Contacts'));
+    await tester.pumpAndSettle();
+    expect(find.text('Your people, your choice.'), findsOneWidget);
+
+    await tester.tap(find.text('Privacy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Privacy comes first'), findsOneWidget);
+  });
+
+  testWidgets('contacts and messages survive an app restart', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveContacts(<String>['Mina']);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Contacts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byWidgetPredicate((widget) => widget is Text && widget.data == 'Mina' && widget.style == null));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'hello from Chatter');
+    await tester.tap(find.byKey(const ValueKey('send-message')));
+    await tester.pumpAndSettle();
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Mina'), findsNWidgets(2)); // Contact shortcut and chat-list entry are both expected.
+    expect(find.text('hello from Chatter'), findsOneWidget);
+    expect(store.loadContacts(), contains('Mina'));
+    expect(store.loadChats().single['messages'], contains('hello from Chatter'));
+  });
+  testWidgets('chat search filters by contact name and message preview', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveChats(<Map<String, dynamic>>[
+      <String, dynamic>{'name': 'Nina', 'preview': 'See you soon', 'messages': <String>['old message from last week', 'See you soon']},
+      <String, dynamic>{'name': 'Mina', 'preview': 'Lunch tomorrow', 'messages': <String>['Lunch tomorrow']},
+    ]);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byKey(const ValueKey('chat-search-bottom')), 'old message from last week');
+    await tester.pumpAndSettle();
+    expect(find.text('Nina'), findsOneWidget);
+    expect(find.text('Mina'), findsNothing);
+  });
+
+
+
+  testWidgets('long-press editing updates a message and chat preview', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveChats(<Map<String, dynamic>>[
+      <String, dynamic>{'name': 'Nina', 'preview': 'before edit', 'messages': <String>['before edit']},
+    ]);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nina'));
+    await tester.pumpAndSettle();
+
+    await tester.longPress(find.text('before edit'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'after edit');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(store.loadChats().single['messages'], <String>['after edit']);
+    expect(store.loadChats().single['preview'], 'after edit');
+  });
+
+  testWidgets('swiping a message deletes it and undo restores it', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveChats(<Map<String, dynamic>>[
+      <String, dynamic>{'name': 'Nina', 'preview': 'second message', 'messages': <String>['first message', 'second message']},
+    ]);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nina'));
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.text('second message'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(store.loadChats().single['messages'], <String>['first message']);
+    expect(store.loadChats().single['preview'], 'first message');
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(store.loadChats().single['messages'], <String>['first message', 'second message']);
+    expect(store.loadChats().single['preview'], 'second message');
+  });
+
+
+  testWidgets('deleting the final message resets the chat preview and can be undone', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveChats(<Map<String, dynamic>>[
+      <String, dynamic>{'name': 'Nina', 'preview': 'only message', 'messages': <String>['only message']},
+    ]);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nina'));
+    await tester.pumpAndSettle();
+
+    await tester.drag(find.text('only message'), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(store.loadChats().single['messages'], isEmpty);
+    expect(store.loadChats().single['preview'], 'Start a conversation');
+
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+    expect(store.loadChats().single['messages'], <String>['only message']);
+    expect(store.loadChats().single['preview'], 'only message');
+  });
+
+  testWidgets('user can delete an individual conversation', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveChats(<Map<String, dynamic>>[
+      <String, dynamic>{'name': 'Nina', 'preview': 'old message', 'messages': <String>['old message']},
+    ]);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Conversation options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete conversation'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete').last);
+    await tester.pumpAndSettle();
+
+    expect(store.loadChats(), isEmpty);
+    expect(find.text('Your space to talk.'), findsOneWidget);
+  });
+
+
+  testWidgets('renaming a contact updates its existing conversation', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveContacts(<String>['Nina']);
+    await store.saveChats(<Map<String, dynamic>>[
+      <String, dynamic>{'name': 'Nina', 'preview': 'keep this chat', 'messages': <String>['keep this chat']},
+    ]);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Contacts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Contact options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rename contact'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Nina Park');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(store.loadContacts(), <String>['Nina Park']);
+    expect(store.loadChats().single['name'], 'Nina Park');
+    expect(store.loadChats().single['messages'], <String>['keep this chat']);
+  });
+
+  testWidgets('renaming a contact rejects duplicate names', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveContacts(<String>['Nina', 'Mina']);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Contacts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Contact options').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Rename contact'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Mina');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(store.loadContacts(), <String>['Nina', 'Mina']);
+  });
+
+  testWidgets('removing a contact preserves its conversation', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveContacts(<String>['Nina']);
+    await store.saveChats(<Map<String, dynamic>>[
+      <String, dynamic>{'name': 'Nina', 'preview': 'keep this chat', 'messages': <String>['keep this chat']},
+    ]);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Contacts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Contact options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove contact'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Remove').last);
+    await tester.pumpAndSettle();
+
+    expect(store.loadContacts(), isEmpty);
+    expect(store.loadChats().single['name'], 'Nina');
+  });
+
+
+  testWidgets('unfinished message drafts survive an app restart', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveChats(<Map<String, dynamic>>[
+      <String, dynamic>{'name': 'Nina', 'preview': 'Hello', 'messages': <String>['Hello']},
+    ]);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nina'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).last, 'finish this later');
+    await tester.pumpAndSettle();
+    expect(store.loadChats().single['draft'], 'finish this later');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pumpAndSettle();
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nina'));
+    await tester.pumpAndSettle();
+
+    final composer = tester.widget<TextField>(find.byType(TextField).last);
+    expect(composer.controller!.text, 'finish this later');
+  });
+
+
+  testWidgets('chat nickname is saved and shown after reopening', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveChats(<Map<String, dynamic>>[
+      <String, dynamic>{'name': 'Nina', 'preview': 'hello', 'messages': <String>['hello']},
+    ]);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nina'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Chat options'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Set nickname'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Bestie');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Bestie'), findsOneWidget);
+    expect(store.loadChats().single['nickname'], 'Bestie');
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Bestie'), findsOneWidget);
+  });
+
+  testWidgets('long messages have no application character cap and persist', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveChats(<Map<String, dynamic>>[
+      <String, dynamic>{'name': 'Nina', 'preview': 'Start a conversation', 'messages': <String>[]},
+    ]);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Nina'));
+    await tester.pumpAndSettle();
+
+    final longMessage = List<String>.filled(1200, 'long message segment').join(' ');
+    await tester.enterText(find.byType(TextField).last, longMessage);
+    await tester.tap(find.byIcon(Icons.send_rounded));
+    await tester.pumpAndSettle();
+
+    expect(store.loadChats().single['messages'], <String>[longMessage]);
+    expect(store.loadChats().single['preview'], longMessage);
+  });
+
+  testWidgets('user can delete all local contacts and chat history', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveContacts(<String>['Nina']);
+    await store.saveChats(<Map<String, dynamic>>[
+      <String, dynamic>{'name': 'Nina', 'preview': 'old message', 'messages': <String>['old message']},
+    ]);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Privacy'));
+    await tester.pumpAndSettle();
+    expect(find.text('Privacy comes first'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Delete local data'), 250, scrollable: find.byType(Scrollable).last);
+    await tester.tap(find.text('Delete local data'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete data'));
+    await tester.pumpAndSettle();
+    expect(store.loadContacts(), isEmpty);
+    expect(store.loadChats(), isEmpty);
+    expect(find.text('Find a friend'), findsOneWidget);
+    expect(find.text('Your space to talk.'), findsOneWidget);
+  });
+}
+
