@@ -1,8 +1,8 @@
-# Chatter Android build workspace
+# Mickey Chatbox Android build workspace
 
-Temporary, isolated public build copy of the Chatter Flutter application.
+Temporary, isolated public build copy of the Mickey Chatbox Flutter application.
 
-- Source of truth: the private Chatter repository.
+- Source of truth: the private Mickey Chatbox repository.
 - This repository contains only the Flutter application source, tests, and Android build workflow.
 - Device-agent code, bridge queues, device reports, private operational documentation, backend migrations, and signing credentials are intentionally excluded.
 - The Android workflow generates the platform scaffold, runs analysis and widget tests, and builds an unsigned ARM64 release APK.
@@ -13,9 +13,9 @@ This repository is temporary and should be returned to private or deleted after 
 
 ## Brand and public website
 
-The project now includes a Chatter brand icon, a static landing page, draft privacy and terms pages, a support page, and a Google Play listing/release checklist. GitHub Pages deployment is configured through `.github/workflows/pages.yml`. After enabling **Settings → Pages → Build and deployment → GitHub Actions**, the site will publish at:
+The project now includes a Mickey Chatbox brand icon, a static landing page, draft privacy and terms pages, a support page, and a Google Play listing/release checklist. GitHub Pages deployment is configured through `.github/workflows/pages.yml`. After enabling **Settings → Pages → Build and deployment → GitHub Actions**, the site will publish at:
 
-`https://satishsapkota111-stack.github.io/Chatter-Android-Build/`
+`https://satishsapkota111-stack.github.io/Mickey Chatbox-Android-Build/`
 
 The privacy and terms pages are explicitly drafts and must be finalized before public release. The landing page does not claim that unverified messaging or transfer features are production-ready.
 
