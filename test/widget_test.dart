@@ -53,6 +53,38 @@ void main() {
     expect(store.loadContacts(), contains('Mina'));
     expect(store.loadChats().single['messages'], contains('hello from Chatter'));
   });
+  testWidgets('chat search finds saved contacts even when no conversations exist', (tester) async {
+    final store = MemoryChatStore();
+    await store.saveContacts(<String>['Mina']);
+    await tester.pumpWidget(ChatterApp(store: store));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const ValueKey('chat-search-top')), findsOneWidget);
+    expect(find.byType(FloatingActionButton), findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('chat-search-top')), 'Min');
+    await tester.pumpAndSettle();
+
+    expect(find.text('CONTACTS'), findsOneWidget);
+    expect(find.text('Mina'), findsOneWidget);
+    await tester.tap(find.text('Mina').last);
+    await tester.pumpAndSettle();
+    expect(find.text('Mina'), findsOneWidget);
+    expect(store.loadChats().single['name'], 'Mina');
+  });
+
+  testWidgets('new chat requires a shareable user ID instead of saving an unverified name', (tester) async {
+    await tester.pumpWidget(ChatterApp(store: MemoryChatStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('New chat / add verified user'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add a Chatter user'), findsOneWidget);
+    expect(find.text('Shareable user ID'), findsOneWidget);
+    expect(find.text('Verify and add'), findsOneWidget);
+    expect(find.text('Name'), findsNothing);
+  });
+
   testWidgets('chat search filters by contact name and message preview', (tester) async {
     final store = MemoryChatStore();
     await store.saveChats(<Map<String, dynamic>>[
@@ -62,7 +94,7 @@ void main() {
     await tester.pumpWidget(ChatterApp(store: store));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byKey(const ValueKey('chat-search-bottom')), 'old message from last week');
+    await tester.enterText(find.byKey(const ValueKey('chat-search-top')), 'old message from last week');
     await tester.pumpAndSettle();
     expect(find.text('Nina'), findsOneWidget);
     expect(find.text('Mina'), findsNothing);
