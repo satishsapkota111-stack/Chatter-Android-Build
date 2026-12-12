@@ -140,6 +140,18 @@ class AttachmentVault {
     }
   }
 
+  static Future<void> deleteStoredAttachment(Map<String, dynamic> attachment) async {
+    final rawPath = attachment['path'];
+    if (rawPath is! String || rawPath.isEmpty) return;
+    final directory = await getApplicationSupportDirectory();
+    final folder = Directory('${directory.path}/attachments');
+    final normalizedFolder = '${folder.path}/';
+    final normalizedPath = File(rawPath).absolute.path;
+    if (!normalizedPath.startsWith(normalizedFolder)) return;
+    final file = File(normalizedPath);
+    if (await file.exists()) await file.delete();
+  }
+
   static Future<void> clearAll() async {
     final directory = await getApplicationSupportDirectory();
     final folder = Directory('${directory.path}/attachments');
