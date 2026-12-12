@@ -488,16 +488,27 @@ class _ChatterShellState extends State<ChatterShell> {
     super.dispose();
   }
 
-  Future<void> _findAndAddUser() async {
+  Future<void> _findAndAddUser() => _addContact();
+
+  Future<void> _addContact() async {
     final controller = TextEditingController();
     final token = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Find someone by user ID'),
-        content: TextField(controller: controller, autofocus: true, textCapitalization: TextCapitalization.characters, decoration: const InputDecoration(labelText: 'Shareable user ID')),
+        title: const Text('Add a Chatter user'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.characters,
+          decoration: const InputDecoration(
+            labelText: 'Shareable user ID',
+            helperText: 'Ask the person to share their Chatter user ID.',
+          ),
+          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Search')),
+          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Verify and add')),
         ],
       ),
     );
@@ -505,63 +516,56 @@ class _ChatterShellState extends State<ChatterShell> {
     if (token == null || token.trim().isEmpty || !mounted) return;
     final client = _availableSupabaseClient;
     if (client == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Account lookup requires a connected account.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Sign in to verify and add Chatter users.')),
+      );
       return;
     }
     try {
       final rows = await client.rpc('add_contact_by_token', params: {'lookup_token': token.trim()});
       final results = (rows as List).cast<Map<String, dynamic>>();
       if (results.isEmpty) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('No account was found for that user ID.')));
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('No Chatter account was found for that user ID. Check it and try again.')),
+          );
+        }
         return;
       }
       final profile = results.first;
-      final name = (profile['display_name'] as String? ?? 'Mickey Chatbox user').trim();
       final peerId = profile['id'] as String?;
-      if (peerId != null) _contactIdsByName[name.toLowerCase()] = peerId;
-      if (profile['id'] == client.auth.currentUser?.id) {
-        if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('That is your own user ID.')));
+      final name = (profile['display_name'] as String? ?? 'Chatter user').trim();
+      if (peerId == null || peerId == client.auth.currentUser?.id) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(peerId == null ? 'That account could not be verified.' : 'You cannot add your own account.')),
+          );
+        }
         return;
       }
+      _contactIdsByName[name.toLowerCase()] = peerId;
       if (!_contacts.any((item) => item.toLowerCase() == name.toLowerCase())) {
         _contacts.add(name);
         await widget.store.saveContacts(_contacts);
       }
       if (!mounted) return;
       setState(() => _tab = 1);
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('$name found and added on this device.')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$name is a verified Chatter account and was added.')),
+      );
     } on PostgrestException catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('User lookup unavailable: ${error.message}')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not verify that user: ${error.message}')),
+        );
+      }
     } catch (error) {
-      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not search for that user: $error')));
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Could not add this user: $error')),
+        );
+      }
     }
-  }
-
-  Future<void> _addContact() async {
-    final controller = TextEditingController();
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Add a contact'),
-        content: TextField(
-          controller: controller,          autofocus: true,
-          textCapitalization: TextCapitalization.words,
-          decoration: const InputDecoration(hintText: 'Name'),
-          onSubmitted: (value) => Navigator.pop(context, value.trim()),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Add')),
-        ],
-      ),
-    );
-    await _disposeDialogControllers([controller]);
-    if (name == null || name.isEmpty || !mounted) return;
-    setState(() {
-      if (!_contacts.any((item) => item.toLowerCase() == name.toLowerCase())) _contacts.add(name);
-      _tab = 1;
-    });
-    await widget.store.saveContacts(_contacts);
   }
 
   Future<void> _removeContact(String name) async {
@@ -778,13 +782,6 @@ class _ChatterShellState extends State<ChatterShell> {
           NavigationDestination(icon: Icon(Icons.shield_outlined), selectedIcon: Icon(Icons.shield), label: 'Privacy'),
         ],
       ),
-      floatingActionButton: _tab == 0
-          ? FloatingActionButton.extended(
-              onPressed: _addContact,
-              icon: const Icon(Icons.edit_square),
-              label: const Text('New chat'),
-            )
-          : null,
     );
   }
 }
@@ -857,9 +854,44 @@ class _ChatsView extends StatelessWidget {
       chat.messages.any((message) => message.toLowerCase().contains(query))
     ).toList();
 
+    final matchingContacts = contacts.where((name) =>
+      name.toLowerCase().contains(query) &&
+      !chats.any((chat) => chat.name.toLowerCase() == name.toLowerCase())
+    ).toList();
+
     return Column(
       children: [
-        SizedBox(
+        Padding(
+          padding: const EdgeInsets.fromLTRB(14, 10, 8, 8),
+          child: Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  key: const ValueKey('chat-search-top'),
+                  controller: search,
+                  onChanged: onSearch,
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    prefixIcon: const Icon(Icons.search),
+                    hintText: 'Search chats, contacts and messages',
+                    suffixIcon: query.isEmpty ? null : IconButton(
+                      tooltip: 'Clear search',
+                      onPressed: () { search.clear(); onSearch(''); },
+                      icon: const Icon(Icons.close),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              IconButton.filledTonal(
+                tooltip: 'New chat / add verified user',
+                onPressed: onAdd,
+                icon: const Icon(Icons.person_add_alt_1),
+              ),
+            ],
+          ),
+        ),
+        if (query.isEmpty) SizedBox(
           height: 104,
           child: contacts.isEmpty
               ? Align(
@@ -908,15 +940,50 @@ class _ChatsView extends StatelessWidget {
         ),
         const Divider(height: 1),
         Expanded(
-          child: chats.isEmpty
-              ? _EmptyState(
-                  icon: Icons.forum_rounded,
-                  title: 'Your space to talk.',
-                  message: 'Start a conversation by finding or adding someone. Your chats will appear here.',
-                  action: FilledButton.icon(onPressed: onFindUser, icon: const Icon(Icons.person_search), label: const Text('Find a friend')),
-                )
-              : visible.isEmpty
-                  ? const _EmptyState(icon: Icons.search_off_rounded, title: 'No chats found', message: 'Try another name or a word from a recent message.')
+          child: query.isNotEmpty
+              ? (visible.isEmpty && matchingContacts.isEmpty
+                  ? const _EmptyState(icon: Icons.search_off_rounded, title: 'No matches found', message: 'Try another contact name or a word from a conversation.')
+                  : ListView(
+                      padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                      children: [
+                        if (visible.isNotEmpty) ...[
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 8),
+                            child: Text('CONVERSATIONS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                          ),
+                          for (final chat in visible)
+                            ListTile(
+                              contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                              leading: CircleAvatar(child: Text(chat.displayName.characters.first.toUpperCase())),
+                              title: Text(chat.displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                              subtitle: Text(chat.preview, maxLines: 1, overflow: TextOverflow.ellipsis),
+                              onTap: () => onOpen(chat),
+                            ),
+                        ],
+                        if (matchingContacts.isNotEmpty) ...[
+                          const Padding(
+                            padding: EdgeInsets.only(top: 12, bottom: 8),
+                            child: Text('CONTACTS', style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
+                          ),
+                          for (final name in matchingContacts)
+                            ListTile(
+                              contentPadding: const EdgeInsets.symmetric(vertical: 4, horizontal: 4),
+                              leading: CircleAvatar(child: Text(name.characters.first.toUpperCase())),
+                              title: Text(name),
+                              subtitle: const Text('Start a conversation'),
+                              trailing: const Icon(Icons.chevron_right_rounded),
+                              onTap: () => onChatContact(name),
+                            ),
+                        ],
+                      ],
+                    ))
+              : chats.isEmpty
+                  ? _EmptyState(
+                      icon: Icons.forum_rounded,
+                      title: 'Your space to talk.',
+                      message: 'Start a conversation by finding or adding someone. Your chats will appear here.',
+                      action: FilledButton.icon(onPressed: onFindUser, icon: const Icon(Icons.person_search), label: const Text('Find a friend')),
+                    )
                   : ListView.separated(
                       padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                       itemCount: visible.length,
@@ -940,37 +1007,7 @@ class _ChatsView extends StatelessWidget {
                       },
                     ),
         ),
-        SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-            child: TextField(
-              key: const ValueKey('chat-search-bottom'),
-              controller: search,
-              onChanged: onSearch,
-              decoration: InputDecoration(
-                prefixIcon: const Icon(Icons.search),
-                hintText: 'Search people, user ID or messages',
-                suffixIcon: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (query.isNotEmpty)
-                      IconButton(
-                        tooltip: 'Clear search',
-                        onPressed: () { search.clear(); onSearch(''); },
-                        icon: const Icon(Icons.close),
-                      ),
-                    IconButton(
-                      tooltip: 'Find user by ID',
-                      onPressed: onFindUser,
-                      icon: const Icon(Icons.person_search),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+
       ],
     );
   }
