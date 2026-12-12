@@ -167,7 +167,6 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _code = TextEditingController();
-  final _newPassword = TextEditingController();
   bool _passwordRecovery = false;
   bool _register = true;
   bool _awaitingCode = false;
@@ -194,7 +193,6 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
     _email.dispose();
     _password.dispose();
     _code.dispose();
-    _newPassword.dispose();
     super.dispose();
   }
 
@@ -281,10 +279,6 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
     final token = _code.text.trim();
     if (!RegExp(r'^\d{6}$').hasMatch(token)) {
       setState(() => _error = 'Enter the 6-digit code from your email.');
-      return;
-    }
-    if (_passwordRecovery && !_isPasswordStrong(_newPassword.text)) {
-      setState(() => _error = 'Choose a password with uppercase, lowercase, a number and a symbol (8+ characters).');
       return;
     }
     setState(() { _busy = true; _error = null; });
@@ -408,21 +402,12 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
                         maxLength: 6,
                         decoration: const InputDecoration(labelText: '6-digit email code'),
                       ),
-                      if (_passwordRecovery) ...[
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _newPassword,
-                          obscureText: true,
-                          decoration: const InputDecoration(labelText: 'New password (8+ characters)'),
-                          validator: (v) => (v ?? '').length >= 8 ? null : 'Use at least 8 characters.',
-                        ),
-                      ],
                       FilledButton(
                         onPressed: _busy ? null : _verify,
                         child: Text(_busy ? 'Please wait…' : (_passwordRecovery ? 'Verify code and reset password' : 'Verify and create account')),
                       ),
                       TextButton(onPressed: _busy ? null : _resend, child: const Text('Resend code')),
-                      TextButton(onPressed: _busy ? null : () => setState(() { _awaitingCode = false; _passwordRecovery = false; _code.clear(); _newPassword.clear(); _error = null; }), child: const Text('Back to sign in')),
+                      TextButton(onPressed: _busy ? null : () => setState(() { _awaitingCode = false; _passwordRecovery = false; _code.clear(); _error = null; }), child: const Text('Back to sign in')),
                     ],
                     if (_message != null && !_awaitingCode) ...[
                       const SizedBox(height: 10),
