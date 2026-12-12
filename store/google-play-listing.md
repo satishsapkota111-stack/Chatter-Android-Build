@@ -1,12 +1,12 @@
-# Chatter — Google Play listing draft
+# Mickey Chatbox — Google Play listing draft
 
-**App name:** Chatter
+**App name:** Mickey Chatbox
 **Short description (draft):** Simple conversations and sharing, with personal data kept on your device.
 **Category:** Communication
 **Release track:** Internal testing first. Do not submit as production until all launch gates are checked.
 
 ## Full description (draft)
-Chatter is a mobile messaging app focused on straightforward conversations and keeping personal data under your control.
+Mickey Chatbox is a mobile messaging app focused on straightforward conversations and keeping personal data under your control.
 
 - Create an account and connect with contacts.
 - Keep app conversation data in an encrypted local vault.
@@ -14,7 +14,7 @@ Chatter is a mobile messaging app focused on straightforward conversations and k
 - Share photos, videos and other files when a direct device connection can be established.
 - Create a passphrase-protected backup for data you choose to export.
 
-Chatter is in early testing. Real-time messaging, encryption identity verification, file transfer reliability, offline delivery and notifications are still being validated. Availability may vary by network and device.
+Mickey Chatbox is in early testing. Real-time messaging, encryption identity verification, file transfer reliability, offline delivery and notifications are still being validated. Availability may vary by network and device.
 
 ## Store assets still required
 - 512 × 512 PNG app icon (no transparency for Play listing)
