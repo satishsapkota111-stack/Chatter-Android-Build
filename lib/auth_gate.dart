@@ -15,6 +15,7 @@ class AuthGate extends StatelessWidget {
     'SUPABASE_URL',
     defaultValue: 'https://visodbhjpxwhmwufyspx.supabase.co',
   );
+  static const authRedirectUrl = 'https://chatter-preview-satishsapkota111-4654.vercel.app/';
   static const supabaseAnonKey = String.fromEnvironment(
     'SUPABASE_ANON_KEY',
     defaultValue: 'sb_publishable_Nnx_aXYEKnphuDCji_8l_A_4gVssmmH',
@@ -30,12 +31,65 @@ class AuthGate extends StatelessWidget {
     return StreamBuilder<AuthState>(
       stream: Supabase.instance.client.auth.onAuthStateChange,
       builder: (context, snapshot) {
+        if (snapshot.data?.event == AuthChangeEvent.passwordRecovery) return const _PasswordRecoveryPage();
         final user = Supabase.instance.client.auth.currentUser;
         if (user == null) return const _EmailAuthPage();
         return _AccountHome(key: ValueKey(user.id), userId: user.id);
       },
     );
   }
+}
+
+
+class _PasswordRecoveryPage extends StatefulWidget {
+  const _PasswordRecoveryPage();
+  @override
+  State<_PasswordRecoveryPage> createState() => _PasswordRecoveryPageState();
+}
+class _PasswordRecoveryPageState extends State<_PasswordRecoveryPage> {
+  final _password = TextEditingController();
+  final _confirm = TextEditingController();
+  bool _busy = false;
+  String? _error;
+  @override
+  void dispose() { _password.dispose(); _confirm.dispose(); super.dispose(); }
+  Future<void> _save() async {
+    if (_password.text.length < 8 || _password.text != _confirm.text) {
+      setState(() => _error = _password.text.length < 8 ? 'Use at least 8 characters for your new password.' : 'The passwords do not match.');
+      return;
+    }
+    setState(() { _busy = true; _error = null; });
+    try {
+      await Supabase.instance.client.auth.updateUser(UserAttributes(password: _password.text));
+      await Supabase.instance.client.auth.signOut();
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) setState(() => _error = 'Could not update your password. Please try again.');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    body: SafeArea(child: Center(child: SingleChildScrollView(
+      padding: const EdgeInsets.all(24),
+      child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 430),
+        child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          const Icon(Icons.lock_reset_rounded, size: 48, color: Color(0xFF7167E8)),
+          const SizedBox(height: 16),
+          Text('Choose a new password', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
+          const SizedBox(height: 20),
+          TextField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: 'New password (8+ characters)')),
+          const SizedBox(height: 12),
+          TextField(controller: _confirm, obscureText: true, decoration: const InputDecoration(labelText: 'Confirm new password')),
+          const SizedBox(height: 18),
+          FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Updating…' : 'Update password')),
+          if (_error != null) ...[const SizedBox(height: 12), Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red))],
+        ]),
+      ),
+    ))),
+  );
 }
 
 class _AccountHome extends StatefulWidget {
@@ -139,7 +193,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
     setState(() { _busy = true; _error = null; _message = null; });
     try {
       if (_useOtp) {
-        await _client.auth.signInWithOtp(email: _normalizedEmail, shouldCreateUser: false);
+        await _client.auth.signInWithOtp(email: _normalizedEmail, shouldCreateUser: false, emailRedirectTo: AuthGate.authRedirectUrl);
       } else if (_register) {
         if (_password.text.length < 8) {
           setState(() => _error = 'Use a password with at least 8 characters.');
@@ -149,6 +203,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
           email: _normalizedEmail,
           password: _password.text,
           data: {'display_name': _name.text.trim()},
+          emailRedirectTo: AuthGate.authRedirectUrl,
         );
       } else {
         // A password login is already authenticated. OTP is only required
@@ -182,16 +237,16 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
     }
     setState(() { _busy = true; _error = null; _message = null; });
     try {
-      await _client.auth.resetPasswordForEmail(_normalizedEmail);
+      await _client.auth.resetPasswordForEmail(_normalizedEmail, redirectTo: AuthGate.authRedirectUrl);
       if (mounted) {
         setState(() {
           _passwordRecovery = true;
           _awaitingCode = true;
-          _message = 'Enter the password-reset code sent to $_normalizedEmail, then choose a new password.';
+          _message = 'Open the reset link in your email to return here, or enter its 6-digit code if one is shown.';
         });
       }
-    } on AuthException {
-      if (mounted) setState(() => _error = 'Could not request a reset email. Try again shortly.');
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = _safeAuthMessage(e));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -203,6 +258,8 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
       return 'This email may already have an account. Try signing in instead.';
     }
     if (message.contains('invalid login credentials')) return 'Email or password is incorrect.';
+    if (message.contains('email_address_not_authorized') || message.contains('email address not authorized')) return 'Email delivery is not enabled for this address yet. Configure a custom SMTP provider.';
+    if (message.contains('over_email_send_rate_limit') || message.contains('email rate limit')) return 'Too many verification emails were requested. Wait before requesting another code.';
     if (message.contains('email not confirmed')) return 'Verify your email address before signing in.';
     if (message.contains('password')) return 'Password must meet the account security requirements.';
     return 'Registration or sign-in failed. Check your details and try again.';
