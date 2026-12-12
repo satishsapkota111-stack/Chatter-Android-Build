@@ -607,7 +607,7 @@ class _ChatterShellState extends State<ChatterShell> {
       _ContactsView(contacts: _contacts, search: _search, onAdd: _addContact, onChat: _startChat, onSearch: (_) => setState(() {}), onRemove: _removeContact, onRename: _renameContact),
       _PrivacyView(onClear: _clearLocalData, onExport: _exportEncryptedBackup, onImport: _importEncryptedBackup, onDeleteAccount: _deleteAccount),
       const _ProfileView(),
-      _SettingsView(themeMode: widget.themeMode, onThemeModeChanged: widget.onThemeModeChanged),
+      SettingsView(themeMode: widget.themeMode, onThemeModeChanged: widget.onThemeModeChanged),
     ];
     return Scaffold(
       appBar: AppBar(
