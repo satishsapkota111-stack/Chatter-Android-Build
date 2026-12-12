@@ -277,7 +277,7 @@ class _ChatterShellState extends State<ChatterShell> {
       } catch (_) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Contacts and chats deleted, but some attachment files could not be cleared. Please retry after restarting Chatter.')),
+          const SnackBar(content: Text('Contacts and chats deleted, but some attachment files could not be cleared. Please retry after restarting Mickey Chatbox.')),
         );
       }
     } catch (error) {
@@ -504,7 +504,7 @@ class _ChatterShellState extends State<ChatterShell> {
     ];
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Chatter', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.4)),
+        title: const Text('Mickey Chatbox', style: TextStyle(fontWeight: FontWeight.w800, letterSpacing: -0.4)),
       ),
       drawer: Drawer(
         child: SafeArea(
