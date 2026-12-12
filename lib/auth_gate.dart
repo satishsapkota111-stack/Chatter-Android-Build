@@ -178,6 +178,14 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
   SupabaseClient get _client => Supabase.instance.client;
   String get _normalizedEmail => _email.text.trim().toLowerCase();
 
+  bool _isPasswordStrong(String value) =>
+      value.length >= 8 &&
+      RegExp(r'[a-z]').hasMatch(value) &&
+      RegExp(r'[A-Z]').hasMatch(value) &&
+      RegExp(r'[0-9]').hasMatch(value) &&
+      RegExp(r'[^A-Za-z0-9]').hasMatch(value);
+
+
   @override
   void dispose() {
     _name.dispose();
@@ -195,8 +203,8 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
       if (_useOtp) {
         await _client.auth.signInWithOtp(email: _normalizedEmail, shouldCreateUser: false, emailRedirectTo: AuthGate.authRedirectUrl);
       } else if (_register) {
-        if (_password.text.length < 8) {
-          setState(() => _error = 'Use a password with at least 8 characters.');
+        if (!_isPasswordStrong(_password.text)) {
+          setState(() => _error = 'Use at least 8 characters with uppercase, lowercase, a number and a symbol.');
           return;
         }
         await _client.auth.signUp(
@@ -217,7 +225,9 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
       if (!mounted) return;
       setState(() {
         _awaitingCode = true;
-        _message = 'Enter the six-digit code sent to $_normalizedEmail. Your account is active only after verification.';
+        _message = _useOtp
+            ? 'Check $_normalizedEmail for a sign-in link or 6-digit code. Either will sign you in.'
+            : 'Check $_normalizedEmail for a verification link or 6-digit code to activate your account.';
       });
     } on AuthException catch (e) {
       if (!mounted) return;
@@ -271,8 +281,8 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
       setState(() => _error = 'Enter the 6-digit code from your email.');
       return;
     }
-    if (_passwordRecovery && _newPassword.text.length < 8) {
-      setState(() => _error = 'Choose a new password with at least 8 characters.');
+    if (_passwordRecovery && !_isPasswordStrong(_newPassword.text)) {
+      setState(() => _error = 'Choose a password with uppercase, lowercase, a number and a symbol (8+ characters).');
       return;
     }
     setState(() { _busy = true; _error = null; });
@@ -375,7 +385,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
                               icon: Icon(_obscurePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                             ),
                           ),
-                          validator: (v) => (_useOtp || (v ?? '').length >= 8) ? null : 'Use at least 8 characters.',
+                          validator: (v) => (_useOtp || _isPasswordStrong(v ?? '')) ? null : 'Use 8+ characters with uppercase, lowercase, a number and a symbol.',
                         ),
                         const SizedBox(height: 12),
                       ],
