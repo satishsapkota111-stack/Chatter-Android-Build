@@ -5,11 +5,11 @@ import 'package:chatter/local_vault.dart';
 import 'package:chatter/main.dart';
 
 void main() {
-  testWidgets('Chatter opens with its primary navigation', (tester) async {
+  testWidgets('Mickey Chatbox opens with its primary navigation', (tester) async {
     await tester.pumpWidget(ChatterApp(store: MemoryChatStore()));
     await tester.pumpAndSettle();
 
-    expect(find.text('Chatter'), findsOneWidget);
+    expect(find.text('Mickey Chatbox'), findsOneWidget);
     expect(find.text('Chats'), findsOneWidget);
     expect(find.text('Contacts'), findsOneWidget);
     expect(find.text('Privacy'), findsOneWidget);
