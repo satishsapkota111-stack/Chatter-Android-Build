@@ -91,5 +91,5 @@ jobs:
           name: Mickey Chatbox Android build ${{ github.run_number }}
           files: build/app/outputs/flutter-apk/app-release.apk
           draft: false
-          prerelease: true
-          make_latest: false
+          prerelease: false
+          make_latest: true
