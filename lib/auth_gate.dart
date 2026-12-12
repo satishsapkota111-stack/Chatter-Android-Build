@@ -151,10 +151,13 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
           data: {'display_name': _name.text.trim()},
         );
       } else {
+        // A password login is already authenticated. OTP is only required
+        // during initial signup, password recovery, and account deletion.
         await _client.auth.signInWithPassword(
           email: _normalizedEmail,
           password: _password.text,
         );
+        return;
       }
       if (!mounted) return;
       setState(() {
