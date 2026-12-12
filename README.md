@@ -15,7 +15,7 @@ This repository is temporary and should be returned to private or deleted after 
 
 The project now includes a Mickey Chatbox brand icon, a static landing page, draft privacy and terms pages, a support page, and a Google Play listing/release checklist. GitHub Pages deployment is configured through `.github/workflows/pages.yml`. After enabling **Settings → Pages → Build and deployment → GitHub Actions**, the site will publish at:
 
-`https://satishsapkota111-stack.github.io/Mickey Chatbox-Android-Build/`
+`https://satishsapkota111-stack.github.io/Chatter-Android-Build/`
 
 The privacy and terms pages are explicitly drafts and must be finalized before public release. The landing page does not claim that unverified messaging or transfer features are production-ready.
 
