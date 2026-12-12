@@ -63,7 +63,7 @@ class _ChatterAppState extends State<ChatterApp> {
     try {
       await _settingsStorage.write(key: 'mickey_chatbox_theme_mode', value: switch (mode) { ThemeMode.light => 'light', ThemeMode.dark => 'dark', _ => 'system' });
     } catch (_) {
-      if (mounted) ScaffoldMessenger.of(_messengerKey.currentContext!).showSnackBar(const SnackBar(content: Text('Theme changed for this session, but could not be saved.')));
+      if (mounted) _messengerKey.currentState?.showSnackBar(const SnackBar(content: Text('Theme changed for this session, but could not be saved.')));
     }
   }
 
