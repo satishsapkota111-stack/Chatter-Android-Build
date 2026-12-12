@@ -113,6 +113,33 @@ def configure_manifest(path: Path) -> None:
     write(path, text)
 
 
+
+def configure_auth_deep_link(path: Path) -> None:
+    """Route the existing Supabase reset-email redirect back into the Android app."""
+    text = path.read_text(encoding="utf-8")
+    host = "chatter-preview-satishsapkota111-4654.vercel.app"
+    if f'android:host="{host}"' in text:
+        return
+    match = re.search(
+        r'<activity\\b(?=[^>]*android:name="[^"]*MainActivity")[\\s\\S]*?</activity>',
+        text,
+    )
+    if not match:
+        raise SystemExit("Cannot locate MainActivity to configure the auth email deep link.")
+    intent_filter = f"""
+            <intent-filter android:autoVerify="false">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="{host}" />
+            </intent-filter>
+"""
+    activity = match.group(0)
+    activity = activity.replace("</activity>", intent_filter + "        </activity>", 1)
+    text = text[:match.start()] + activity + text[match.end():]
+    write(path, text)
+
+
 def configure_main_activity(path: Path) -> None:
     content = """package app.chatter.mobile.chatter
 
@@ -187,10 +214,11 @@ def main() -> None:
     if not manifest.exists():
         raise SystemExit("AndroidManifest.xml not found.")
     configure_manifest(manifest)
+    configure_auth_deep_link(manifest)
 
     kotlin = android / "app/src/main/kotlin/app/chatter/mobile/chatter/MainActivity.kt"
     configure_main_activity(kotlin)
-    print("Android identity and notification channel configured.")
+    print("Android identity, notification channel, and password-reset email deep link configured.")
     if (android / "app/google-services.json").exists():
         print("Firebase Android configuration found; Google Services plugin enabled.")
     else:
