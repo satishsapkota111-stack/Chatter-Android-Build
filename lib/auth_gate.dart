@@ -54,8 +54,8 @@ class _PasswordRecoveryPageState extends State<_PasswordRecoveryPage> {
   @override
   void dispose() { _password.dispose(); _confirm.dispose(); super.dispose(); }
   Future<void> _save() async {
-    if (_password.text.length < 8 || _password.text != _confirm.text) {
-      setState(() => _error = _password.text.length < 8 ? 'Use at least 8 characters for your new password.' : 'The passwords do not match.');
+    if (_password.text.length < 8 || !RegExp(r'[a-z]').hasMatch(_password.text) || !RegExp(r'[A-Z]').hasMatch(_password.text) || !RegExp(r'[0-9]').hasMatch(_password.text) || !RegExp(r'[^A-Za-z0-9]').hasMatch(_password.text) || _password.text != _confirm.text) {
+      setState(() => _error = _password.text != _confirm.text ? 'The passwords do not match.' : 'Use 8+ characters with uppercase, lowercase, a number and a symbol.');
       return;
     }
     setState(() { _busy = true; _error = null; });
@@ -80,7 +80,7 @@ class _PasswordRecoveryPageState extends State<_PasswordRecoveryPage> {
           const SizedBox(height: 16),
           Text('Choose a new password', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 20),
-          TextField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: 'New password (8+ characters)')),
+          TextField(controller: _password, obscureText: true, decoration: const InputDecoration(labelText: 'New password (8+ characters, number and symbol)')),
           const SizedBox(height: 12),
           TextField(controller: _confirm, obscureText: true, decoration: const InputDecoration(labelText: 'Confirm new password')),
           const SizedBox(height: 18),
