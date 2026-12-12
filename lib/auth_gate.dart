@@ -115,7 +115,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
   bool _awaitingCode = false;
   bool _busy = false;
   bool _obscurePassword = true;
-  bool _useOtp = false;
+  bool _useOtp = true;
   String? _message;
   String? _error;
 
@@ -136,7 +136,11 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
     setState(() { _busy = true; _error = null; _message = null; });
     try {
       if (_useOtp) {
-        await _client.auth.signInWithOtp(email: _normalizedEmail, shouldCreateUser: false);
+        await _client.auth.signInWithOtp(
+          email: _normalizedEmail,
+          shouldCreateUser: _register,
+          data: _register ? {'display_name': _name.text.trim()} : null,
+        );
       } else if (_register) {
         if (_password.text.length < 8) {
           setState(() => _error = 'Use a password with at least 8 characters.');
@@ -214,7 +218,14 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
   Future<void> _resend() async {
     setState(() { _busy = true; _error = null; _message = null; });
     try {
-      if (_useOtp) { await _client.auth.signInWithOtp(email: _normalizedEmail, shouldCreateUser: false); } else { await _client.auth.resend(type: OtpType.signup, email: _normalizedEmail); }
+      if (_useOtp) {
+        await _client.auth.signInWithOtp(
+          email: _normalizedEmail,
+          shouldCreateUser: _register,
+        );
+      } else {
+        await _client.auth.resend(type: OtpType.signup, email: _normalizedEmail);
+      }
       if (mounted) setState(() => _message = 'A new verification code has been requested.');
     } on AuthException {
       if (mounted) setState(() => _error = 'Could not resend the code yet. Wait briefly and try again.');
