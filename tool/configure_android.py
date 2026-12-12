@@ -121,7 +121,7 @@ def configure_auth_deep_link(path: Path) -> None:
     if f'android:host="{host}"' in text:
         return
     match = re.search(
-        r'<activity\\b(?=[^>]*android:name="[^"]*MainActivity")[\\s\\S]*?</activity>',
+        r'<activity\b(?=[^>]*android:name="[^"]*MainActivity")[\s\S]*?</activity>',
         text,
     )
     if not match:
