@@ -270,6 +270,8 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
     if (message.contains('invalid login credentials')) return 'Email or password is incorrect.';
     if (message.contains('email_address_not_authorized') || message.contains('email address not authorized')) return 'Email delivery is not enabled for this address yet. Configure a custom SMTP provider.';
     if (message.contains('over_email_send_rate_limit') || message.contains('email rate limit')) return 'Too many verification emails were requested. Wait before requesting another code.';
+    if (message.contains('otp_disabled') || message.contains('signups not allowed for otp')) return 'No Chatter account was found for this email. Create an account first, then verify your email before using code login.';
+    if (message.contains('otp_expired') || message.contains('token has expired') || message.contains('invalid token')) return 'That email code has expired or is invalid. Request a fresh code and use the newest email.';
     if (message.contains('email not confirmed')) return 'Verify your email address before signing in.';
     if (message.contains('password')) return 'Password must meet the account security requirements.';
     return 'Registration or sign-in failed. Check your details and try again.';
