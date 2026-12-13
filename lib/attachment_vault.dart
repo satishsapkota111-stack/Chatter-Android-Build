@@ -92,7 +92,7 @@ class AttachmentVault {
     final input = await stored.open();
     final directory = await getTemporaryDirectory();
     final safeName = (attachment['name'] as String).replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
-    final output = File('${directory.path}/mickey-share-$safeName');
+    final output = File('${directory.path}/mickey-share-${DateTime.now().microsecondsSinceEpoch}-$safeName');
     final sink = output.openWrite();
     try {
       final prefix = await input.read(4);
@@ -138,18 +138,6 @@ class AttachmentVault {
     } finally {
       await input.close();
     }
-  }
-
-  static Future<void> deleteStoredAttachment(Map<String, dynamic> attachment) async {
-    final rawPath = attachment['path'];
-    if (rawPath is! String || rawPath.isEmpty) return;
-    final directory = await getApplicationSupportDirectory();
-    final folder = Directory('${directory.path}/attachments');
-    final normalizedFolder = '${folder.path}/';
-    final normalizedPath = File(rawPath).absolute.path;
-    if (!normalizedPath.startsWith(normalizedFolder)) return;
-    final file = File(normalizedPath);
-    if (await file.exists()) await file.delete();
   }
 
   static Future<void> clearAll() async {
