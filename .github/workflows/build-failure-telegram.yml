@@ -99,11 +99,11 @@ jobs:
           test -n "$CHATTER_PRIVATE_REPO_TOKEN" || { echo "Missing CHATTER_PRIVATE_REPO_TOKEN"; exit 1; }
           git clone --depth 1 "https://x-access-token:$CHATTER_PRIVATE_REPO_TOKEN@github.com/satishsapkota111-stack/Chatter.git" private
           mkdir -p "private/device-bridge/diagnostics/build-failures"
-          DEST="private/device-bridge/diagnostics/build-failures/$RUN_ID-attempt-$RUN_ATTEMPT.md"
-          cp report.md "$DEST"
+          DEST="device-bridge/diagnostics/build-failures/$RUN_ID-attempt-$RUN_ATTEMPT.md"
+          cp report.md "private/$DEST"
           git -C private config user.name "github-actions[bot]"
           git -C private config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git -C private add "$DEST"
+          git -C private add -f "$DEST"
           if git -C private diff --cached --quiet; then
             echo "Report already stored."
           else
