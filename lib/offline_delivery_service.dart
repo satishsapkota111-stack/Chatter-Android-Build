@@ -45,7 +45,6 @@ class OfflineDeliveryService {
       throw ArgumentError.value(protocolVersion, 'protocolVersion');
     }
 
-    final now = DateTime.now().toUtc();
     final inserted = await _client.from('message_envelopes').insert({
       'sender_id': senderId,
       'recipient_id': recipientId,
