@@ -383,8 +383,9 @@ void main() {
     await tester.tap(find.text('Privacy'));
     await tester.pumpAndSettle();
     expect(find.text('Privacy comes first'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Delete local data'), 250, scrollable: find.byType(Scrollable).last);
-    await tester.tap(find.text('Delete local data'));
+    await tester.ensureVisible(find.text('Delete local data'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Delete local data'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Delete data'));
     await tester.pumpAndSettle();
