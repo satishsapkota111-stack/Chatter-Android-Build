@@ -145,7 +145,10 @@ jobs:
         with:
           tag_name: android-build-${{ github.run_number }}
           name: Mickey Chatbox Android build ${{ github.run_number }}
-          files: build/app/outputs/flutter-apk/app-release.apk
+          files: |
+            build/app/outputs/flutter-apk/app-release.apk
+            store/google-play-icon-512.png
+            store/google-play-feature-graphic.png
           draft: false
           prerelease: false
           make_latest: true
