@@ -10,7 +10,7 @@
 - [x] Dart analysis and automated tests passed in build #172.
 - [x] Release APK built and published in build #172.
 - [x] Latest APK copied into private Chatter repo and device agent reported copying it to Android/Download/Mickey-Chatbox.apk. Installation and real-device behavior are not yet verified.
-- [x] Client message enqueue path uses authenticated enqueue_message_envelope RPC; real two-account delivery test is still pending.
+- [x] Client message enqueue path uses authenticated enqueue_message_envelope RPC; a database-level authenticated-role test passed and was rolled back; real two-account delivery test is still pending.
 - [x] Added contact_id index and recorded migration in Supabase.
 
 Build #172: https://github.com/satishsapkota111-stack/Chatter-Android-Build/actions/runs/49074552595
