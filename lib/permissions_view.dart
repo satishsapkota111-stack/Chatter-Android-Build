@@ -123,11 +123,32 @@ class _PermissionsViewState extends State<PermissionsView> with WidgetsBindingOb
         _permissionTile(permission: Permission.microphone, icon: Icons.mic_none, title: 'Microphone', detail: 'Needed for voice messages and calls.'),
         _permissionTile(permission: Permission.notification, icon: Icons.notifications_outlined, title: 'Notifications', detail: 'Needed to alert you about new messages and calls.'),
         const Divider(height: 28),
-        const ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.folder_open_outlined),
-          title: Text('Files and device storage'),
-          subtitle: Text('Chatter stores its private data in its own protected app storage. When you attach a document, Android opens its system file picker and grants access only to the file you select. Android does not provide a normal “storage” permission for this app-private storage, so Chatter does not request unrestricted access to all files.'),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(Icons.folder_open_outlined),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('Files and device storage', style: Theme.of(context).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700)),
+                      const SizedBox(height: 4),
+                      const Text('App storage: Available. Chatter keeps private app data in protected storage on this phone; Android does not require a separate storage permission for it.'),
+                      const SizedBox(height: 6),
+                      const Text('Attachments: Android opens its system file picker and grants access only to the file you select. Photos, videos and audio library access are controlled by the switches above.'),
+                      const SizedBox(height: 6),
+                      Text('No unrestricted “All files” access is requested.', style: Theme.of(context).textTheme.labelMedium?.copyWith(color: Theme.of(context).colorScheme.primary, fontWeight: FontWeight.w700)),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.check_circle_outline, color: Colors.green),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 8),
         OutlinedButton.icon(onPressed: _openSettings, icon: const Icon(Icons.settings_outlined), label: const Text('Open Android app permissions')),
