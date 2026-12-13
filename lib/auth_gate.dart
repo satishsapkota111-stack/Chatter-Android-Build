@@ -201,7 +201,15 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
     setState(() { _busy = true; _error = null; _message = null; });
     try {
       if (_useOtp) {
-        await _client.auth.signInWithOtp(email: _normalizedEmail, shouldCreateUser: false, emailRedirectTo: AuthGate.authRedirectUrl);
+        // On the Create account screen, email-code mode must create the first
+        // account. On the Sign in screen, it must only authenticate an
+        // existing account and never create a duplicate.
+        await _client.auth.signInWithOtp(
+          email: _normalizedEmail,
+          shouldCreateUser: _register,
+          data: _register ? {'display_name': _name.text.trim()} : null,
+          emailRedirectTo: AuthGate.authRedirectUrl,
+        );
       } else if (_register) {
         if (!_isPasswordStrong(_password.text)) {
           setState(() => _error = 'Use at least 8 characters with uppercase, lowercase, a number and a symbol.');
@@ -226,7 +234,9 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
       setState(() {
         _awaitingCode = true;
         _message = _useOtp
-            ? 'Check $_normalizedEmail for a sign-in link or 6-digit code. Either will sign you in.'
+            ? (_register
+                ? 'Check $_normalizedEmail for a link or 6-digit code to verify and create your account.'
+                : 'Check $_normalizedEmail for a sign-in link or 6-digit code.')
             : 'Check $_normalizedEmail for a verification link or 6-digit code to activate your account.';
       });
     } on AuthException catch (e) {
@@ -309,7 +319,12 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
       if (_passwordRecovery) {
         await _client.auth.resetPasswordForEmail(_normalizedEmail, redirectTo: AuthGate.authRedirectUrl);
       } else if (_useOtp) {
-        await _client.auth.signInWithOtp(email: _normalizedEmail, shouldCreateUser: false, emailRedirectTo: AuthGate.authRedirectUrl);
+        await _client.auth.signInWithOtp(
+          email: _normalizedEmail,
+          shouldCreateUser: _register,
+          data: _register ? {'display_name': _name.text.trim()} : null,
+          emailRedirectTo: AuthGate.authRedirectUrl,
+        );
       } else {
         await _client.auth.resend(type: OtpType.signup, email: _normalizedEmail, emailRedirectTo: AuthGate.authRedirectUrl);
       }
@@ -406,7 +421,13 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
                       ),
                       FilledButton(
                         onPressed: _busy ? null : _verify,
-                        child: Text(_busy ? 'Please wait…' : (_passwordRecovery ? 'Verify code and reset password' : 'Verify and create account')),
+                        child: Text(_busy
+                            ? 'Please wait…'
+                            : (_passwordRecovery
+                                ? 'Verify code and reset password'
+                                : (_useOtp && !_register
+                                    ? 'Verify and sign in'
+                                    : 'Verify and create account'))),
                       ),
                       TextButton(onPressed: _busy ? null : _resend, child: const Text('Resend code')),
                       TextButton(onPressed: _busy ? null : () => setState(() { _awaitingCode = false; _passwordRecovery = false; _code.clear(); _error = null; }), child: const Text('Back to sign in')),
