@@ -22,7 +22,7 @@ Build #172: https://github.com/satishsapkota111-stack/Chatter-Android-Build/acti
 - [ ] Test signup, OTP across external email providers, password recovery and change-password.
 - [ ] Test in-app and external account deletion with a real account, including profile-photo cleanup.
 - [ ] Decide whether to retain the public-read profile-photo bucket or move to private storage with signed URLs.
-- [ ] Enable Supabase leaked-password protection.
+- [ ] Keep strong password requirements enforced. Supabase's HaveIBeenPwned leaked-password check is a Pro-plan-and-above feature; it is optional and not a reason to upgrade solely for this launch.
 - [ ] Complete independent review of custom message-encryption design; do not claim audited E2EE or forward secrecy.
 - [ ] Configure Firebase/FCM and test notifications, or disable/omit notification claims for first release.
 - [ ] Test direct file transfer across Wi-Fi/mobile networks and NAT; configure TURN if required.
