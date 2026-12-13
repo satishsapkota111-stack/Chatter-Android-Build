@@ -1004,6 +1004,26 @@ class _ProfileViewState extends State<_ProfileView> {
   }
 
   Future<void> _pickPhoto() async {
+    final sharePublicly = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Profile photo visibility'),
+        content: const Text(
+          'Profile photos are stored in a public-read image store. Anyone with the photo URL can view the image. Continue only if you are comfortable sharing this photo publicly.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Not now'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Continue'),
+          ),
+        ],
+      ),
+    );
+    if (sharePublicly != true || !mounted) return;
     var permission = await Permission.photos.status;
     if (!permission.isGranted && !permission.isLimited) {
       permission = await Permission.photos.request();
@@ -1158,6 +1178,13 @@ class _ProfileViewState extends State<_ProfileView> {
       )),
       const SizedBox(height: 8),
       const Center(child: Text('Tap photo to view · camera button to change')),
+      const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 12),
+        child: Text(
+          'Profile photos are publicly viewable by anyone with the image link.',
+          textAlign: TextAlign.center,
+        ),
+      ),
       const SizedBox(height: 20),
       Text('PERSONAL DETAILS', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.1, color: Theme.of(context).colorScheme.primary)),
       const SizedBox(height: 10),
