@@ -1734,8 +1734,8 @@ class _ConversationPageState extends State<_ConversationPage> {
       final sentLive = widget.chat.peerId != null;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(sentLive
-            ? '${result.files.length} original file(s) transferred directly to the contact.'
-            : '${result.files.length} original file(s) saved securely on this device. Add the contact by user ID to send them live.')),
+            ? '${result.length} original file(s) transferred directly to the contact.'
+            : '${result.length} original file(s) saved securely on this device. Add the contact by user ID to send them live.')),
       );
     } catch (error) {
       if (!mounted) return;
