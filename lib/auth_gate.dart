@@ -354,7 +354,9 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
       }
       if (mounted) {
         _startResendCooldown();
-        setState(() => _message = 'A new verification code has been requested.');
+        setState(() => _message = _passwordRecovery
+            ? 'A new password-reset code has been sent.'
+            : 'A new verification code has been requested.');
       }
     } on AuthException catch (e) {
       if (mounted) {
