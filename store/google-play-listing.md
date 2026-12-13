@@ -24,8 +24,8 @@ Mickey Chatbox is an early-access Android app for conversations and contact mana
 ## Store assets
 
 The build workflow generates these listing assets and uploads them as a short-lived artifact:
-- 512 × 512 RGB PNG app icon.
-- 1024 × 500 RGB PNG feature graphic.
+- 512 × 512 32-bit PNG app icon with alpha (maximum 1 MB).
+- 1024 × 500 JPEG or 24-bit PNG feature graphic with no alpha.
 Still required:
 - [ ] At least two genuine phone screenshots from the release build (recommend 4–8).
 - [ ] Support email and publisher identity.

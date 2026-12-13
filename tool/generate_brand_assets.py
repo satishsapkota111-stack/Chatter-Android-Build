@@ -74,6 +74,6 @@ assets.mkdir(parents=True, exist_ok=True)
 icon.resize((512,512), Image.Resampling.LANCZOS).save(assets / "chatter-icon.png", optimize=True)
 store = ROOT / "store"
 store.mkdir(parents=True, exist_ok=True)
-icon.resize((512,512), Image.Resampling.LANCZOS).save(store / "google-play-icon-512.png", optimize=True)
+icon.resize((512,512), Image.Resampling.LANCZOS).convert("RGBA").save(store / "google-play-icon-512.png", optimize=True)
 make_feature_graphic().save(store / "google-play-feature-graphic.png", optimize=True)
 print("Generated Android launcher icons plus 512x512 Play icon and 1024x500 feature graphic.")
