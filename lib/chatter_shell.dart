@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 // ignore: deprecated_member_use
@@ -9,6 +10,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:permission_handler/permission_handler.dart';
+import 'package:video_player/video_player.dart';
 
 import 'attachment_vault.dart';
 import 'direct_file_transfer.dart';
@@ -17,6 +20,7 @@ import 'live_chat_session.dart';
 import 'local_vault.dart';
 import 'push_notification_service.dart';
 import 'settings_view.dart';
+import 'permissions_view.dart';
 
 Future<void> _disposeDialogControllers(List<TextEditingController> controllers) async {
   // showDialog completes as the reverse route animation starts. Keep controllers
@@ -725,6 +729,7 @@ class _ChatterShellState extends State<ChatterShell> {
       _PrivacyView(onClear: _clearLocalData, onExport: _exportEncryptedBackup, onImport: _importEncryptedBackup, onDeleteAccount: _deleteAccount),
       const _ProfileView(),
       SettingsView(themeMode: widget.themeMode, onThemeModeChanged: widget.onThemeModeChanged),
+      const PermissionsView(),
     ];
     return Scaffold(
       appBar: AppBar(
@@ -788,6 +793,7 @@ class _ChatterShellState extends State<ChatterShell> {
               ListTile(leading: const Icon(Icons.person_outline), title: const Text('Profile'), selected: _tab == 3, onTap: () { Navigator.pop(context); setState(() => _tab = 3); }),
               ListTile(leading: const Icon(Icons.shield_outlined), title: const Text('Privacy'), selected: _tab == 2, onTap: () { Navigator.pop(context); setState(() => _tab = 2); }),
               ListTile(leading: const Icon(Icons.settings_outlined), title: const Text('Settings'), selected: _tab == 4, onTap: () { Navigator.pop(context); setState(() => _tab = 4); }),
+              ListTile(leading: const Icon(Icons.admin_panel_settings_outlined), title: const Text('Permissions'), selected: _tab == 5, onTap: () { Navigator.pop(context); setState(() => _tab = 5); }),
               const Divider(),
               ListTile(leading: const Icon(Icons.person_search), title: const Text('Find and add user by ID'), onTap: () { Navigator.pop(context); _findAndAddUser(); }),
               if (_availableSupabaseClient != null)
@@ -807,6 +813,109 @@ class _ChatterShellState extends State<ChatterShell> {
         ],
       ),
     );
+  }
+}
+
+class _AttachmentMediaPreview extends StatefulWidget {
+  const _AttachmentMediaPreview({required this.attachment, required this.onOpen});
+  final Map<String, dynamic> attachment;
+  final VoidCallback onOpen;
+
+  @override
+  State<_AttachmentMediaPreview> createState() => _AttachmentMediaPreviewState();
+}
+
+class _AttachmentMediaPreviewState extends State<_AttachmentMediaPreview> {
+  File? _temporaryFile;
+  VideoPlayerController? _video;
+  bool _loading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _prepare();
+  }
+
+  Future<void> _prepare() async {
+    try {
+      final file = await AttachmentVault.decryptToTemporary(widget.attachment);
+      _temporaryFile = file;
+      if ((widget.attachment['kind'] as String? ?? '') == 'video') {
+        final controller = VideoPlayerController.file(file);
+        _video = controller;
+        await controller.initialize();
+        await controller.setLooping(false);
+      }
+      if (mounted) setState(() => _loading = false);
+    } catch (error) {
+      if (mounted) setState(() { _loading = false; _error = 'Preview unavailable'; });
+    }
+  }
+
+  @override
+  void dispose() {
+    _video?.dispose();
+    final file = _temporaryFile;
+    if (file != null) {
+      unawaited(() async { try { if (await file.exists()) await file.delete(); } catch (_) {} }());
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isVideo = (widget.attachment['kind'] as String? ?? '') == 'video';
+    if (_loading) {
+      return const SizedBox(width: 240, height: 150, child: Center(child: CircularProgressIndicator()));
+    }
+    if (_error != null || _temporaryFile == null) {
+      return ListTile(leading: Icon(isVideo ? Icons.videocam_outlined : Icons.image_outlined), title: Text(_error ?? 'Preview unavailable'), onTap: widget.onOpen);
+    }
+    if (!isVideo) {
+      return Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(14),
+          child: GestureDetector(
+            onTap: widget.onOpen,
+            child: Image.file(_temporaryFile!, width: 260, height: 250, fit: BoxFit.contain, errorBuilder: (_, __, ___) => const SizedBox(width: 240, height: 140, child: Center(child: Icon(Icons.broken_image_outlined, size: 40)))),
+          ),
+        ),
+        const SizedBox(height: 5),
+        Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(child: Text(widget.attachment['name'] as String? ?? 'Photo', maxLines: 1, overflow: TextOverflow.ellipsis)),
+          IconButton(tooltip: 'Open or share original photo', onPressed: widget.onOpen, icon: const Icon(Icons.open_in_new_rounded)),
+        ]),
+      ]);
+    }
+    final controller = _video!;
+    return Column(mainAxisSize: MainAxisSize.min, children: [
+      ClipRRect(
+        borderRadius: BorderRadius.circular(14),
+        child: SizedBox(
+          width: 260,
+          child: AspectRatio(
+            aspectRatio: controller.value.aspectRatio > 0 ? controller.value.aspectRatio : 16 / 9,
+            child: Stack(alignment: Alignment.center, children: [
+              VideoPlayer(controller),
+              IconButton.filledTonal(
+                iconSize: 38,
+                onPressed: () async {
+                  if (controller.value.isPlaying) { await controller.pause(); }
+                  else { await controller.play(); }
+                  if (mounted) setState(() {});
+                },
+                icon: Icon(controller.value.isPlaying ? Icons.pause_circle_filled : Icons.play_circle_fill),
+              ),
+            ]),
+          ),
+        ),
+      ),
+      Row(mainAxisSize: MainAxisSize.min, children: [
+        Flexible(child: Text(widget.attachment['name'] as String? ?? 'Video', maxLines: 1, overflow: TextOverflow.ellipsis)),
+        IconButton(tooltip: 'Open or share original video', onPressed: widget.onOpen, icon: const Icon(Icons.open_in_new_rounded)),
+      ]),
+    ]);
   }
 }
 
@@ -853,6 +962,26 @@ class _ProfileViewState extends State<_ProfileView> {
   }
 
   Future<void> _pickPhoto() async {
+    var permission = await Permission.photos.status;
+    if (!permission.isGranted && !permission.isLimited) {
+      permission = await Permission.photos.request();
+    }
+    if (!permission.isGranted && !permission.isLimited) {
+      if (!mounted) return;
+      final openSettings = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Photo permission needed'),
+          content: const Text('Allow photo access to choose a profile picture. You can keep using the rest of Chatter without this permission.'),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Not now')),
+            FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Open settings')),
+          ],
+        ),
+      );
+      if (openSettings == true) await openAppSettings();
+      return;
+    }
     final client = _availableSupabaseClient;
     final uid = client?.auth.currentUser?.id;
     if (client == null || uid == null) return;
@@ -1529,7 +1658,38 @@ class _ConversationPageState extends State<_ConversationPage> {
     }
   }
 
+  Future<bool> _requireMediaPermission(String kind) async {
+    final permission = switch (kind) {
+      'photo' => Permission.photos,
+      'video' => Permission.videos,
+      'audio' => Permission.audio,
+      _ => null,
+    };
+    if (permission == null) return true;
+    var status = await permission.status;
+    if (status.isGranted || status.isLimited) return true;
+    status = await permission.request();
+    if (status.isGranted || status.isLimited) return true;
+    if (!mounted) return false;
+    final openSettings = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text('${kind[0].toUpperCase()}${kind.substring(1)} permission needed'),
+        content: Text('Allow Chatter to access your $kind library to choose and send $kind. This feature stays disabled while access is denied.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Not now')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Open settings')),
+        ],
+      ),
+    );
+    if (openSettings == true) await openAppSettings();
+    return false;
+  }
+
   Future<void> _pickAttachments(FileType type, String kind) async {
+    if (kind == 'photo' || kind == 'video' || kind == 'audio') {
+      if (!await _requireMediaPermission(kind)) return;
+    }
     try {
       final result = await FilePicker.platform.pickFiles(
         type: type,
@@ -1542,11 +1702,19 @@ class _ConversationPageState extends State<_ConversationPage> {
         if (path == null) {
           throw StateError('Android did not provide access to ${picked.name}. Please choose a file stored on this device.');
         }
+        var attachmentKind = kind;
+        if (kind == 'file') {
+          final detectedKind = _kindFromName(picked.name);
+          if (detectedKind == 'photo' || detectedKind == 'video' || detectedKind == 'audio') {
+            if (!await _requireMediaPermission(detectedKind)) continue;
+            attachmentKind = detectedKind;
+          }
+        }
         final metadata = await AttachmentVault.save(
           sourcePath: path,
           fileName: picked.name,
           originalSize: picked.size,
-          kind: kind,
+          kind: attachmentKind,
         );
         final encoded = '$_attachmentPrefix${jsonEncode(metadata)}';
         widget.chat.messages.add(encoded);
@@ -1604,6 +1772,12 @@ class _ConversationPageState extends State<_ConversationPage> {
       );
     }
     final kind = attachment['kind'] as String? ?? 'file';
+    if (kind == 'photo' || kind == 'video') {
+      return _AttachmentMediaPreview(
+        attachment: attachment,
+        onOpen: () => _shareAttachment(attachment),
+      );
+    }
     final icon = switch (kind) {
       'photo' => Icons.image_outlined,
       'video' => Icons.videocam_outlined,
