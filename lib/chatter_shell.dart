@@ -946,7 +946,7 @@ class _ProfileViewState extends State<_ProfileView> {
     _loaded = true;
     try {
       final rows = await _availableSupabaseClient!.rpc('get_my_profile');
-      final data = (rows as List).isEmpty ? <String,dynamic>{} : (rows as List).first as Map<String,dynamic>;
+      final data = rows.isEmpty ? <String, dynamic>{} : Map<String, dynamic>.from(rows.first as Map);
       _name.text = data['display_name'] as String? ?? '';
       _username.text = data['username'] as String? ?? '';
       _phone.text = data['phone_number'] as String? ?? '';
