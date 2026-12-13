@@ -87,7 +87,7 @@ jobs:
               "operations": [{"type": "copy_private_apk_to_downloads"}],
               "checks": ["git_diff_check"],
           }
-          pathlib.Path(path).write_text(json.dumps(payload, indent=2) + "\\n", encoding="utf-8")
+          pathlib.Path(path).write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
           PY
           git -C "$PRIVATE_DIR" add "device-bridge/queue/$TASK_ID.json"
           git -C "$PRIVATE_DIR" commit -m "Queue verified Mickey Chatbox phone delivery"
