@@ -80,7 +80,11 @@ void main() {
     await tester.tap(find.byTooltip('Open navigation menu'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Permissions').first);
-    await tester.pumpAndSettle();
+    // The permissions page contains an indeterminate loading bar while Android
+    // permission futures resolve; pump the route transition without waiting
+    // for that animation to become idle.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 350));
 
     expect(find.text('Choose which device features Chatter can use.'), findsOneWidget);
     expect(find.text('Photos'), findsOneWidget);
