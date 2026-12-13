@@ -223,21 +223,19 @@ class _ChatterShellState extends State<ChatterShell> {
   }
 
   Future<void> _importEncryptedBackup() async {
-    List<PlatformFile> picked;
+    PlatformFile? selectedFile;
     try {
-      picked = await FilePicker.pickFiles(
+      selectedFile = await FilePicker.pickFile(
         type: FileType.custom,
         allowedExtensions: ['chatterbackup'],
-        allowMultiple: false,
       );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open backup picker: $error')));
       return;
     }
-    if (picked.isEmpty || !mounted) return;
-    final selectedFile = picked.single;
-    Uint8List? bytes;
+    if (selectedFile == null || !mounted) return;
+    late final Uint8List bytes;
     try {
       if (selectedFile.path != null) {
         final backupFile = File(selectedFile.path!);
@@ -256,10 +254,6 @@ class _ChatterShellState extends State<ChatterShell> {
       return;
     }
     if (!mounted) return;
-    if (bytes == null) {
-      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not read the selected backup file.')));
-      return;
-    }
     final passphrase = await _requestBackupPassphrase(confirm: false);
     if (passphrase == null || !mounted) return;
     final stagedAttachments = <Map<String, dynamic>>[];
@@ -989,7 +983,7 @@ class _ProfileViewState extends State<_ProfileView> {
       if (picked == null) return;
       final file = picked;
       final bytes = await file.readAsBytes();
-      if (bytes == null || bytes.isEmpty || bytes.length > 5 * 1024 * 1024) throw Exception('Choose an image smaller than 5 MB.');
+      if (bytes.isEmpty || bytes.length > 5 * 1024 * 1024) throw Exception('Choose an image smaller than 5 MB.');
       final ext = (file.extension ?? 'jpg').toLowerCase();
       final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
       final path = '$uid/avatar-${DateTime.now().millisecondsSinceEpoch}.$ext';
