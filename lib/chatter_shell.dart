@@ -783,10 +783,16 @@ class _ChatterShellState extends State<ChatterShell> {
                 },
               ),
               ListTile(leading: const Icon(Icons.people_outline), title: const Text('Contacts'), selected: _tab == 1, onTap: () { Navigator.pop(context); setState(() => _tab = 1); }),
+              ListTile(
+                leading: const Icon(Icons.admin_panel_settings_outlined),
+                title: const Text('Permissions'),
+                subtitle: const Text('Camera, photos, microphone and notifications'),
+                selected: _tab == 5,
+                onTap: () { Navigator.pop(context); setState(() => _tab = 5); },
+              ),
               ListTile(leading: const Icon(Icons.person_outline), title: const Text('Profile'), selected: _tab == 3, onTap: () { Navigator.pop(context); setState(() => _tab = 3); }),
               ListTile(leading: const Icon(Icons.shield_outlined), title: const Text('Privacy'), selected: _tab == 2, onTap: () { Navigator.pop(context); setState(() => _tab = 2); }),
               ListTile(leading: const Icon(Icons.settings_outlined), title: const Text('Settings'), selected: _tab == 4, onTap: () { Navigator.pop(context); setState(() => _tab = 4); }),
-              ListTile(leading: const Icon(Icons.admin_panel_settings_outlined), title: const Text('Permissions'), selected: _tab == 5, onTap: () { Navigator.pop(context); setState(() => _tab = 5); }),
               const Divider(),
               ListTile(leading: const Icon(Icons.person_search), title: const Text('Find and add user by ID'), onTap: () { Navigator.pop(context); _findAndAddUser(); }),
               if (_availableSupabaseClient != null)
@@ -1105,31 +1111,33 @@ class _ChatsView extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 10, 8, 8),
-          child: Row(
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Expanded(
-                child: TextField(
-                  key: const ValueKey('chat-search-top'),
-                  controller: search,
-                  onChanged: onSearch,
-                  textInputAction: TextInputAction.search,
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: 'Search chats, contacts and messages',
-                    suffixIcon: query.isEmpty ? null : IconButton(
-                      tooltip: 'Clear search',
-                      onPressed: () { search.clear(); onSearch(''); },
-                      icon: const Icon(Icons.close),
-                    ),
+              TextField(
+                key: const ValueKey('chat-search-top'),
+                controller: search,
+                onChanged: onSearch,
+                textInputAction: TextInputAction.search,
+                decoration: InputDecoration(
+                  prefixIcon: const Icon(Icons.search),
+                  hintText: 'Search chats, contacts and messages',
+                  suffixIcon: query.isEmpty ? null : IconButton(
+                    tooltip: 'Clear search',
+                    onPressed: () { search.clear(); onSearch(''); },
+                    icon: const Icon(Icons.close),
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
-              IconButton.filledTonal(
-                tooltip: 'New chat / add verified user',
-                onPressed: onAdd,
-                icon: const Icon(Icons.person_add_alt_1),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.tonalIcon(
+                  onPressed: onAdd,
+                  icon: const Icon(Icons.add_comment_outlined),
+                  label: const Text('New chat'),
+                ),
               ),
             ],
           ),
