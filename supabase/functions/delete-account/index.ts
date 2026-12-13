@@ -23,20 +23,18 @@ function tokenClaims(token: string): Record<string, unknown> | null {
 
 async function removeProfilePhotos(admin: ReturnType<typeof createClient>, userId: string) {
   const bucket = admin.storage.from("profile-photos");
-  let offset = 0;
   const pageSize = 500;
+  // Read from offset zero after each removal; a growing offset can skip objects
+  // because deleting each page shrinks the remaining list.
   while (true) {
-    const { data, error } = await bucket.list(userId, { limit: pageSize, offset });
+    const { data, error } = await bucket.list(userId, { limit: pageSize, offset: 0 });
     if (error) throw new Error("Profile photo cleanup failed: " + error.message);
     const names = (data ?? [])
       .filter((item) => item.id !== null)
       .map((item) => userId + "/" + item.name);
-    if (names.length > 0) {
-      const { error: removeError } = await bucket.remove(names);
-      if (removeError) throw new Error("Profile photo cleanup failed: " + removeError.message);
-    }
-    if (!data || data.length < pageSize) break;
-    offset += data.length;
+    if (names.length === 0) break;
+    const { error: removeError } = await bucket.remove(names);
+    if (removeError) throw new Error("Profile photo cleanup failed: " + removeError.message);
   }
 }
 

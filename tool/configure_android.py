@@ -82,6 +82,8 @@ def apply_google_plugin(path: Path, kotlin: bool) -> None:
             text,
         )
         text = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 36", text)
+        if not re.search(r"targetSdk\s*=\s*36", text):
+            raise SystemExit("Android target SDK was not set to API 36.")
     else:
         text = re.sub(r"compileSdkVersion\s+flutter\.compileSdkVersion", "compileSdkVersion 37", text)
         text = re.sub(r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = 37", text)
@@ -89,6 +91,8 @@ def apply_google_plugin(path: Path, kotlin: bool) -> None:
         text = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 23", text)
         text = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 36", text)
         text = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 36", text)
+        if not re.search(r"(targetSdkVersion\s+36|targetSdk\s*=\s*36)", text):
+            raise SystemExit("Android target SDK was not set to API 36.")
     write(path, text)
 
 
