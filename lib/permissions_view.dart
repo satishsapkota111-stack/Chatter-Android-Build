@@ -145,7 +145,7 @@ class _PermissionsViewState extends State<PermissionsView> with WidgetsBindingOb
                     ],
                   ),
                 ),
-                const Icon(Icons.check_circle_outline, color: Colors.green),
+                Icon(Icons.check_circle_outline, color: Theme.of(context).colorScheme.primary),
               ],
             ),
           ),
