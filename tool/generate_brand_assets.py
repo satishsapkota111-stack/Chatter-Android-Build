@@ -1,32 +1,56 @@
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[1]
 RES = ROOT / "android" / "app" / "src" / "main" / "res"
 SIZES = {"mdpi": 48, "hdpi": 72, "xhdpi": 96, "xxhdpi": 144, "xxxhdpi": 192}
 
+NAVY = (16, 27, 61)
+DEEP = (8, 19, 45)
+TEAL = (18, 207, 196)
+BLUE = (22, 139, 255)
+CORAL = (255, 152, 107)
+WHITE = (255, 255, 255)
+
+def gradient(size, top=NAVY, bottom=DEEP):
+    image = Image.new("RGB", (size, size))
+    pixels = image.load()
+    for y in range(size):
+        for x in range(size):
+            t = min(1.0, (x / size) * .38 + (y / size) * .62)
+            pixels[x, y] = tuple(int(top[i] * (1-t) + bottom[i] * t) for i in range(3))
+    return image
+
 def make_icon(size=1024):
-    scale = 2
-    n = size * scale
-    im = Image.new("RGB", (n, n))
-    px = im.load()
-    for y in range(n):
-        for x in range(n):
-            t = (x / n * .58 + y / n * .42)
-            px[x, y] = (int(5 + 108 * t), int(112 - 105 * t), int(255 - 20 * t))
+    s = size
+    im = gradient(s)
     d = ImageDraw.Draw(im)
-    d.ellipse((n*.31,n*.13,n*.91,n*.72), fill=(0,202,239))
-    d.polygon([(n*.69,n*.61),(n*.91,n*.72),(n*.76,n*.48)], fill=(0,202,239))
-    d.ellipse((n*.09,n*.22,n*.77,n*.80), fill=(255,255,255))
-    d.polygon([(n*.19,n*.68),(n*.12,n*.91),(n*.39,n*.77)], fill=(255,255,255))
-    for x in (.30,.43,.56):
-        r=n*.032
-        d.ellipse((n*x-r,n*.50-r,n*x+r,n*.50+r), fill=(23,53,238))
-    d.arc((n*.58,n*.49,n*.88,n*.82), 180, 360, fill=(255,255,255), width=int(n*.055))
-    d.rounded_rectangle((n*.56,n*.66,n*.91,n*.91), radius=int(n*.055), fill=(255,255,255))
-    d.ellipse((n*.705,n*.735,n*.765,n*.795), fill=(23,53,238))
-    d.polygon([(n*.718,n*.78),(n*.752,n*.78),(n*.77,n*.85),(n*.70,n*.85)], fill=(23,53,238))
-    return im.resize((size,size), Image.Resampling.LANCZOS)
+    # Soft blue halo behind the mark.
+    halo = Image.new("RGBA", (s, s), (0, 0, 0, 0))
+    hd = ImageDraw.Draw(halo)
+    hd.ellipse((s*.14, s*.12, s*.88, s*.86), fill=(18, 116, 230, 72))
+    halo = halo.filter(ImageFilter.GaussianBlur(s*.09))
+    im = Image.alpha_composite(im.convert("RGBA"), halo)
+    d = ImageDraw.Draw(im)
+    # Two overlapping message bubbles.
+    d.rounded_rectangle((s*.10, s*.25, s*.54, s*.68), radius=int(s*.15), fill=TEAL)
+    d.polygon([(s*.18,s*.61),(s*.12,s*.78),(s*.34,s*.67)], fill=TEAL)
+    d.rounded_rectangle((s*.46, s*.25, s*.90, s*.68), radius=int(s*.15), fill=BLUE)
+    d.polygon([(s*.82,s*.61),(s*.89,s*.78),(s*.66,s*.67)], fill=BLUE)
+    # White folded ribbon forms a bold M across both bubbles.
+    d.polygon([(s*.13,s*.23),(s*.28,s*.23),(s*.50,s*.47),(s*.72,s*.23),(s*.87,s*.23),
+               (s*.87,s*.34),(s*.73,s*.34),(s*.50,s*.59),(s*.27,s*.34),(s*.13,s*.34)], fill=WHITE)
+    # Conversation dots.
+    for cx in (.25, .37, .63, .75):
+        r = s*.018
+        d.ellipse((s*cx-r,s*.52-r,s*cx+r,s*.52+r), fill=WHITE)
+    # Warm three-ray accent.
+    d.line((s*.69,s*.12,s*.68,s*.18), fill=CORAL, width=int(s*.025))
+    d.line((s*.77,s*.09,s*.75,s*.16), fill=CORAL, width=int(s*.025))
+    d.line((s*.84,s*.13,s*.80,s*.19), fill=CORAL, width=int(s*.025))
+    # Teal-to-blue lower orbit.
+    d.arc((s*.04,s*.48,s*.97,s*.96), 8, 165, fill=TEAL, width=int(s*.035))
+    return im.convert("RGB").resize((size, size), Image.Resampling.LANCZOS)
 
 def font(size, bold=False):
     candidates = [
@@ -44,36 +68,31 @@ def make_feature_graphic():
     pixels = image.load()
     for y in range(height):
         for x in range(width):
-            t = min(1.0, .72 * x / width + .28 * y / height)
-            pixels[x, y] = (int(8 + 45*t), int(25 + 20*t), int(94 + 132*t))
+            t = min(1.0, .55 * x / width + .45 * y / height)
+            pixels[x, y] = tuple(int(NAVY[i] * (1-t) + (17, 83, 139)[i] * t) for i in range(3))
     draw = ImageDraw.Draw(image)
-    draw.ellipse((720, -110, 1130, 300), fill=(0, 157, 220))
-    draw.ellipse((790, 230, 1120, 560), fill=(84, 69, 226))
-    draw.rounded_rectangle((640, 122, 960, 370), radius=48, fill=(255,255,255))
-    draw.rounded_rectangle((740, 55, 986, 235), radius=44, fill=(0,205,231))
-    draw.polygon([(785,205),(754,265),(840,222)], fill=(0,205,231))
-    draw.polygon([(875,335),(930,394),(925,335)], fill=(255,255,255))
-    for x in (725, 785, 845):
-        draw.ellipse((x, 224, x+24, 248), fill=(31,55,192))
-    draw.rounded_rectangle((700, 278, 900, 300), radius=11, fill=(219,227,250))
-    draw.rounded_rectangle((700, 316, 858, 338), radius=11, fill=(219,227,250))
-    draw.text((64, 55), "MICKEY CHATBOX", font=font(22, True), fill=(184,230,255))
-    draw.text((64, 138), "Your conversations.", font=font(48, True), fill=(255,255,255))
-    draw.text((64, 202), "Your space.", font=font(54, True), fill=(255,255,255))
-    draw.text((68, 315), "On-device chat history", font=font(25, True), fill=(255,255,255))
-    draw.text((68, 360), "User-controlled backups", font=font(25, True), fill=(210,229,255))
+    draw.ellipse((720, -130, 1160, 310), fill=(16, 80, 145))
+    draw.ellipse((790, 260, 1110, 570), fill=(13, 105, 130))
+    icon = make_icon(390)
+    image.paste(icon, (590, 55))
+    draw = ImageDraw.Draw(image)
+    draw.text((62, 52), "MICKEY CHATBOX", font=font(23, True), fill=(18, 207, 196))
+    draw.text((62, 137), "Conversations,", font=font(54, True), fill=WHITE)
+    draw.text((62, 205), "made personal.", font=font(54, True), fill=WHITE)
+    draw.rounded_rectangle((66, 316, 265, 323), radius=4, fill=CORAL)
+    draw.text((64, 354), "Your chats. Your space.", font=font(25, True), fill=(208, 229, 250))
     return image
 
 icon = make_icon()
 for density, size in SIZES.items():
     folder = RES / f"mipmap-{density}"
     folder.mkdir(parents=True, exist_ok=True)
-    icon.resize((size,size), Image.Resampling.LANCZOS).save(folder / "ic_launcher.png", optimize=True)
+    icon.resize((size, size), Image.Resampling.LANCZOS).save(folder / "ic_launcher.png", optimize=True)
 assets = ROOT / "assets"
 assets.mkdir(parents=True, exist_ok=True)
-icon.resize((512,512), Image.Resampling.LANCZOS).save(assets / "chatter-icon.png", optimize=True)
+icon.resize((512, 512), Image.Resampling.LANCZOS).save(assets / "chatter-icon.png", optimize=True)
 store = ROOT / "store"
 store.mkdir(parents=True, exist_ok=True)
-icon.resize((512,512), Image.Resampling.LANCZOS).convert("RGBA").save(store / "google-play-icon-512.png", optimize=True)
+icon.resize((512, 512), Image.Resampling.LANCZOS).convert("RGBA").save(store / "google-play-icon-512.png", optimize=True)
 make_feature_graphic().save(store / "google-play-feature-graphic.png", optimize=True)
-print("Generated Android launcher icons plus 512x512 Play icon and 1024x500 feature graphic.")
+print("Generated Mickey Chatbox navy/teal launcher icons, Play Store icon, and feature graphic.")
