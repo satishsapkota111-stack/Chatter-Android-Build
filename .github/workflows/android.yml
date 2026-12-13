@@ -119,6 +119,10 @@ jobs:
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
         run: flutter build appbundle --release
 
+      - name: Verify signed Android App Bundle
+        if: env.PLAY_SIGNING_READY == 'true'
+        run: jarsigner -verify build/app/outputs/bundle/release/app-release.aab
+
       - name: Upload signed Android App Bundle artifact
         if: env.PLAY_SIGNING_READY == 'true'
         uses: actions/upload-artifact@v4
