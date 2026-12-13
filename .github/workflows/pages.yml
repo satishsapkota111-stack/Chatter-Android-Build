@@ -36,7 +36,7 @@ jobs:
       - name: Prepare public website files
         run: |
           mkdir -p _site/assets
-          cp index.html styles.css privacy.html terms.html support.html _site/
+          cp index.html styles.css privacy.html terms.html support.html delete-account.html _site/
           cp assets/chatter-icon.svg _site/assets/
       - name: Upload website
         uses: actions/upload-pages-artifact@v3

@@ -52,6 +52,16 @@ jobs:
           python3 -m pip install --user pillow
           python3 tool/generate_brand_assets.py
 
+      - name: Upload Google Play listing artwork
+        uses: actions/upload-artifact@v4
+        with:
+          name: mickey-chatbox-play-store-artwork
+          path: |
+            store/google-play-icon-512.png
+            store/google-play-feature-graphic.png
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Disable Android automatic backup for local encryption keys
         run: |
           python3 - <<'PY'

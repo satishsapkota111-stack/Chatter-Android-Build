@@ -1,42 +1,46 @@
 # Mickey Chatbox — Google Play listing draft
 
-**App name:** Mickey Chatbox
-**Short description (draft):** Simple conversations and sharing, with personal data kept on your device.
-**Category:** Communication
-**Release track:** Internal testing first. Do not submit as production until all launch gates are checked.
+**App name:** Mickey Chatbox  
+**Application ID:** `app.chatter.mobile.chatter`  
+**Category:** Communication  
+**Release track:** Internal testing first; not approved for production release.
+
+## Short description (80-character limit)
+
+Personal chats, contacts and on-device chat history.
 
 ## Full description (draft)
-Mickey Chatbox is a mobile messaging app focused on straightforward conversations and keeping personal data under your control.
 
-- Create an account and connect with contacts.
-- Keep app conversation data in an encrypted local vault.
-- Use real-time chat when connected.
-- Share photos, videos and other files when a direct device connection can be established.
-- Create a passphrase-protected backup for data you choose to export.
+Mickey Chatbox is an early-access Android app for conversations and contact management.
 
-Mickey Chatbox is in early testing. Real-time messaging, encryption identity verification, file transfer reliability, offline delivery and notifications are still being validated. Availability may vary by network and device.
+- Create an account with email verification.
+- Find and add contacts using a shareable Chatter ID.
+- Keep chat history and drafts in encrypted app-private storage on your device.
+- Create a passphrase-protected backup that you choose where to save.
+- Manage your profile and optional device permissions.
 
-## Store assets still required
-- 512 × 512 PNG app icon (no transparency for Play listing)
-- 1024 × 500 feature graphic
-- At least 2 phone screenshots; recommend 4–8 genuine screenshots from the actual app
-- Optional tablet screenshots only if tablet experience is tested
-- Privacy policy URL
-- Support email and website
-- App access instructions for reviewers if login is required
+**Early access notice:** Message delivery, offline delivery, direct file transfer and notifications are still being tested and may not work reliably on every device or network. The current message-encryption design has not received an independent security audit. Do not rely on this build for urgent or confidential communication.
 
-## Data safety questionnaire — do not guess
-Complete only after final data-flow audit:
-- Account identifiers and email address: confirm collection, purpose, sharing and deletion.
-- User-generated content: determine whether any content ever reaches Supabase or other providers.
-- Device identifiers / push tokens: only if push is enabled.
-- Diagnostics / crash data: inspect SDKs and runtime behavior.
-- Encryption in transit and at rest: describe separately and accurately.
-- Account deletion: verify an in-app or web deletion request path and backend deletion cascade.
+## Store assets
+
+The build workflow generates these listing assets and uploads them as a short-lived artifact:
+- 512 × 512 RGB PNG app icon.
+- 1024 × 500 RGB PNG feature graphic.
+Still required:
+- [ ] At least two genuine phone screenshots from the release build (recommend 4–8).
+- [ ] Support email and publisher identity.
+- [ ] App access instructions and reviewer test account if login is required.
+
+## Privacy and Data Safety
+
+- Privacy policy: https://satishsapkota111-stack.github.io/Chatter-Android-Build/privacy.html
+- Account deletion: https://satishsapkota111-stack.github.io/Chatter-Android-Build/delete-account.html
+- Review `store/data-safety-worksheet.md` against the exact release AAB and Play SDK report before submitting Data Safety answers.
 
 ## Release requirements
-- Signed release AAB (Google Play) and APK (direct testing), produced with a private upload key.
-- Keep upload keystore and passwords offline in a secure password manager; never commit them.
-- Enable Play App Signing and store recovery details safely.
-- Complete content rating, target audience, ads declaration, app access, privacy policy and Data safety form.
-- Test install/upgrade, login, account deletion, two-device chat, attachment transfer, network changes and backup restore.
+
+- Signed release AAB produced with a private upload key; enable Play App Signing.
+- Keep upload keystore and passwords securely backed up and never commit them.
+- Target Android 16 / API 36 or higher for new mobile submissions from 31 August 2026.
+- Complete content rating, target audience, ads declaration, app access, privacy policy, Data Safety and account-deletion declarations.
+- Personal developer accounts created after 13 November 2023 need a closed test with at least 12 opted-in testers continuously for 14 days before applying for production access.
