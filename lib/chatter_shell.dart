@@ -11,6 +11,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:video_player/video_player.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'attachment_vault.dart';
 import 'direct_file_transfer.dart';
@@ -1474,11 +1475,11 @@ class _PrivacyView extends StatelessWidget {
       const SizedBox(height: 16),
       Text('Privacy comes first', style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
       const SizedBox(height: 8),
-      const Text('Your account and user-ID contact list use Supabase. Your local conversations and drafts remain on this device; message delivery is not connected yet.'),
+      const Text('Your account and contact list use Supabase. Chat history and drafts are stored in encrypted app-private storage on this device. Live message delivery is still being tested and is not guaranteed.'),
       const SizedBox(height: 20),
       const _PrivacyItem(icon: Icons.phone_android, title: 'Your conversations', detail: 'Your chat history and attachments are kept in the app on your device.'),
       const _PrivacyItem(icon: Icons.lock_outline, title: 'Encryption', detail: 'Saved app data is encrypted on your device. This is different from end-to-end encryption between people.'),
-      const _PrivacyItem(icon: Icons.cloud_off_outlined, title: 'Messaging status', detail: 'Live message delivery is not connected in this test build. Contact discovery uses the account service.'),
+      const _PrivacyItem(icon: Icons.cloud_outlined, title: 'Messaging status', detail: 'Encrypted message delivery is under active testing. Messages may fail to send or arrive; do not rely on this test build for urgent communication.'),
       const SizedBox(height: 12),
       OutlinedButton.icon(onPressed: onExport, icon: const Icon(Icons.ios_share), label: const Text('Export encrypted backup')),
       const SizedBox(height: 8),
@@ -1501,6 +1502,19 @@ class _PrivacyView extends StatelessWidget {
         icon: const Icon(Icons.person_remove_alt_1),
         label: const Text('Delete account permanently'),
         style: OutlinedButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+      ),
+      const SizedBox(height: 12),
+      const Divider(),
+      Text('Legal and account controls', style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+      TextButton.icon(
+        onPressed: () async => launchUrl(Uri.parse('https://satishsapkota111-stack.github.io/Chatter-Android-Build/privacy.html'), mode: LaunchMode.externalApplication),
+        icon: const Icon(Icons.privacy_tip_outlined),
+        label: const Text('Read Privacy Policy'),
+      ),
+      TextButton.icon(
+        onPressed: () async => launchUrl(Uri.parse('https://satishsapkota111-stack.github.io/Chatter-Android-Build/delete-account.html'), mode: LaunchMode.externalApplication),
+        icon: const Icon(Icons.open_in_new),
+        label: const Text('Request account deletion on the web'),
       ),
     ],
   );

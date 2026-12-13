@@ -110,9 +110,9 @@ def configure_manifest(path: Path) -> None:
     else:
         text = text.replace("<application", '<application\n        android:allowBackup="false"', 1)
     if 'android:label=' in text:
-        text = re.sub(r'android:label="[^"]*"', 'android:label="Chatter"', text, count=1)
+        text = re.sub(r'android:label="[^"]*"', 'android:label="Mickey Chatbox"', text, count=1)
     else:
-        text = text.replace("<application", '<application android:label="Chatter"', 1)
+        text = text.replace("<application", '<application android:label="Mickey Chatbox"', 1)
     if "com.google.firebase.messaging.default_notification_channel_id" not in text:
         metadata = (
             '        <meta-data\n'
