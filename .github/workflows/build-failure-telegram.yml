@@ -138,7 +138,7 @@ jobs:
               f"Attempt: {os.environ['RUN_ATTEMPT']}\n\n"
               "This issue is an automated build alert. No automatic rebuild or source modification was started."
           )
-          print(json.dumps({"title": title, "body": body, "labels": ["build-failure"]}))
+          print(json.dumps({"title": title, "body": body}))
           PY
           response=$(curl -fsS --retry 2 --retry-all-errors \
             -H "Authorization: Bearer $CHATTER_PRIVATE_REPO_TOKEN" \
