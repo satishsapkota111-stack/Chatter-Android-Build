@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Apply Mickey Chatbox Android identity and optional Firebase Messaging setup."""
+"""Apply Chatter's Android identity and optional Firebase Messaging setup."""
 from __future__ import annotations
 
 import base64
@@ -89,20 +89,28 @@ def apply_google_plugin(path: Path, kotlin: bool) -> None:
 
 def configure_manifest(path: Path) -> None:
     text = path.read_text(encoding="utf-8")
-    if "android.permission.POST_NOTIFICATIONS" not in text:
-        text = text.replace(
-            "<application",
-            '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application',
-            1,
-        )
+    permission_lines = [
+        '    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />',
+        '    <uses-permission android:name="android.permission.CAMERA" />',
+        '    <uses-permission android:name="android.permission.RECORD_AUDIO" />',
+        '    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />',
+        '    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />',
+        '    <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />',
+        '    <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />',
+        '    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />',
+    ]
+    for permission_line in permission_lines:
+        permission_name = re.search(r'android:name="([^"]+)"', permission_line).group(1)
+        if permission_name not in text:
+            text = text.replace("<application", permission_line + "\n    <application", 1)
     if 'android:allowBackup=' in text:
         text = re.sub(r'android:allowBackup="[^"]*"', 'android:allowBackup="false"', text, count=1)
     else:
         text = text.replace("<application", '<application\n        android:allowBackup="false"', 1)
     if 'android:label=' in text:
-        text = re.sub(r'android:label="[^"]*"', 'android:label="Mickey Chatbox"', text, count=1)
+        text = re.sub(r'android:label="[^"]*"', 'android:label="Chatter"', text, count=1)
     else:
-        text = text.replace("<application", '<application android:label="Mickey Chatbox"', 1)
+        text = text.replace("<application", '<application android:label="Chatter"', 1)
     if "com.google.firebase.messaging.default_notification_channel_id" not in text:
         metadata = (
             '        <meta-data\n'
@@ -110,33 +118,6 @@ def configure_manifest(path: Path) -> None:
             '            android:value="messages" />\n'
         )
         text = text.replace("</application>", metadata + "    </application>", 1)
-    write(path, text)
-
-
-
-def configure_auth_deep_link(path: Path) -> None:
-    """Route the existing Supabase reset-email redirect back into the Android app."""
-    text = path.read_text(encoding="utf-8")
-    host = "chatter-preview-satishsapkota111-4654.vercel.app"
-    if f'android:host="{host}"' in text:
-        return
-    match = re.search(
-        r'<activity\b(?=[^>]*android:name="[^"]*MainActivity")[\s\S]*?</activity>',
-        text,
-    )
-    if not match:
-        raise SystemExit("Cannot locate MainActivity to configure the auth email deep link.")
-    intent_filter = f"""
-            <intent-filter android:autoVerify="false">
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="{host}" />
-            </intent-filter>
-"""
-    activity = match.group(0)
-    activity = activity.replace("</activity>", intent_filter + "        </activity>", 1)
-    text = text[:match.start()] + activity + text[match.end():]
     write(path, text)
 
 
@@ -214,11 +195,10 @@ def main() -> None:
     if not manifest.exists():
         raise SystemExit("AndroidManifest.xml not found.")
     configure_manifest(manifest)
-    configure_auth_deep_link(manifest)
 
     kotlin = android / "app/src/main/kotlin/app/chatter/mobile/chatter/MainActivity.kt"
     configure_main_activity(kotlin)
-    print("Android identity, notification channel, and password-reset email deep link configured.")
+    print("Android identity and notification channel configured.")
     if (android / "app/google-services.json").exists():
         print("Firebase Android configuration found; Google Services plugin enabled.")
     else:
