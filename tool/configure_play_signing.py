@@ -27,7 +27,9 @@ def main() -> None:
     if len(raw) < 1024:
         raise SystemExit("Upload keystore looks unexpectedly small; refusing to sign.")
     APP.mkdir(parents=True, exist_ok=True)
-    (APP / "upload-keystore.jks").write_bytes(raw)
+    keystore_path = APP / "upload-keystore.jks"
+    keystore_path.write_bytes(raw)
+    os.chmod(keystore_path, 0o600)
     kotlin, groovy = APP / "build.gradle.kts", APP / "build.gradle"
     if kotlin.exists():
         path = kotlin
