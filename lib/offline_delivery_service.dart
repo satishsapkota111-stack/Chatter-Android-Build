@@ -53,8 +53,7 @@ class OfflineDeliveryService {
       'ciphertext': ciphertext,
       'nonce': nonce,
       'protocol_version': protocolVersion,
-      'created_at': now.toIso8601String(),
-      'expires_at': now.add(const Duration(days: 7)).toIso8601String(),
+      // Database defaults own creation and seven-day expiry timestamps.
     }).select('id').single();
 
     final envelopeId = inserted['id'] as String;
