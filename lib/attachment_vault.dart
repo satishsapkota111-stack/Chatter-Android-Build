@@ -140,6 +140,20 @@ class AttachmentVault {
     }
   }
 
+  static Future<void> deleteStoredAttachment(Map<String, dynamic> attachment) async {
+    final rawPath = attachment['path'];
+    if (rawPath is! String || rawPath.isEmpty) return;
+    final directory = await getApplicationSupportDirectory();
+    final folder = Directory('${directory.path}/attachments');
+    final target = File(rawPath);
+    final normalizedFolder = folder.absolute.path;
+    final normalizedTarget = target.absolute.path;
+    if (!normalizedTarget.startsWith('$normalizedFolder/')) {
+      throw StateError('Refusing to delete an attachment outside Chatter storage.');
+    }
+    if (await target.exists()) await target.delete();
+  }
+
   static Future<void> clearAll() async {
     final directory = await getApplicationSupportDirectory();
     final folder = Directory('${directory.path}/attachments');
