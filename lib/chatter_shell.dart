@@ -491,81 +491,105 @@ class _ChatterShellState extends State<ChatterShell> {
   Future<void> _findAndAddUser() => _addContact();
 
   Future<void> _addContact() async {
+    final client = _availableSupabaseClient;
+    if (client == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Sign in to search Chatter users.')));
+      return;
+    }
     final controller = TextEditingController();
-    final token = await showDialog<String>(
+    List<Map<String, dynamic>> results = [];
+    bool searching = false;
+    String? errorText;
+    Future<void> runSearch(StateSetter refresh) async {
+      final q = controller.text.trim();
+      if (q.length < 3) { refresh(() => errorText = 'Enter at least 3 characters.'); return; }
+      refresh(() { searching = true; errorText = null; });
+      try {
+        final rows = await client.rpc('search_users', params: {'search_query': q});
+        refresh(() { results = (rows as List).cast<Map<String, dynamic>>(); searching = false; });
+      } catch (e) { refresh(() { searching = false; errorText = 'Search failed: $e'; }); }
+    }
+    await showDialog<void>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Add a Chatter user'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.characters,
-          decoration: const InputDecoration(
-            labelText: 'Shareable user ID',
-            helperText: 'Ask the person to share their Chatter user ID.',
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, refresh) => AlertDialog(
+          title: const Text('Find people'),
+          content: SizedBox(
+            width: 420, height: 430,
+            child: Column(children: [
+              TextField(
+                controller: controller, autofocus: true,
+                textInputAction: TextInputAction.search,
+                onSubmitted: (_) => runSearch(refresh),
+                decoration: InputDecoration(
+                  labelText: 'Email, username, phone or token ID',
+                  suffixIcon: IconButton(icon: const Icon(Icons.search), onPressed: () => runSearch(refresh)),
+                ),
+              ),
+              const SizedBox(height: 10),
+              if (searching) const LinearProgressIndicator(),
+              if (errorText != null) Padding(padding: const EdgeInsets.all(8), child: Text(errorText!, style: TextStyle(color: Theme.of(context).colorScheme.error))),
+              Expanded(child: results.isEmpty
+                ? Center(child: Text(searching ? 'Searching…' : 'Search by email, username, phone number or token ID.'))
+                : ListView.separated(
+                    itemCount: results.length,
+                    separatorBuilder: (_, __) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final p = results[index];
+                      final name = (p['display_name'] as String? ?? 'Chatter user').trim();
+                      final avatar = p['avatar_url'] as String?;
+                      final username = p['username'] as String?;
+                      final bio = p['bio'] as String? ?? '';
+                      final city = p['city'] as String? ?? '';
+                      final country = p['country'] as String? ?? '';
+                      final token = p['public_token'] as String? ?? '';
+                      final emailMask = p['email_display'] as String?;
+                      final phoneMask = p['phone_display'] as String?;
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(vertical: 5),
+                        leading: CircleAvatar(
+                          backgroundImage: avatar == null || avatar.isEmpty ? null : NetworkImage(avatar),
+                          child: avatar == null || avatar.isEmpty ? const Icon(Icons.person) : null,
+                        ),
+                        title: Text(name, maxLines: 1, overflow: TextOverflow.ellipsis),
+                        subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          if (username != null && username.isNotEmpty) Text('@$username'),
+                          if (bio.isNotEmpty) Text(bio, maxLines: 2, overflow: TextOverflow.ellipsis),
+                          if (city.isNotEmpty || country.isNotEmpty) Text([city,country].where((v) => v.isNotEmpty).join(', ')),
+                          if (emailMask != null) const Text('Email: ******'),
+                          if (phoneMask != null) const Text('Phone: ****** (unverified)'),
+                          if (token.isNotEmpty) Text('ID: $token'),
+                        ]),
+                        trailing: IconButton(
+                          tooltip: 'Add contact', icon: const Icon(Icons.person_add_alt_1),
+                          onPressed: () async {
+                            try {
+                              final added = await client.rpc('add_contact_by_id', params: {'target_user_id': p['id']});
+                              final rows = (added as List).cast<Map<String, dynamic>>();
+                              if (rows.isEmpty) throw Exception('Account no longer exists.');
+                              _contactIdsByName[name.toLowerCase()] = p['id'] as String;
+                              if (!_contacts.any((v) => v.toLowerCase() == name.toLowerCase())) {
+                                _contacts.add(name);
+                                await widget.store.saveContacts(_contacts);
+                              }
+                              if (!mounted) return;
+                              Navigator.pop(dialogContext);
+                              setState(() => _tab = 1);
+                              ScaffoldMessenger.of(this.context).showSnackBar(SnackBar(content: Text('$name added to contacts.')));
+                            } catch (e) { refresh(() => errorText = 'Could not add this person: $e'); }
+                          },
+                        ),
+                      );
+                    },
+                  ),
+              ),
+            ]),
           ),
-          onSubmitted: (value) => Navigator.pop(context, value.trim()),
+          actions: [TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Close'))],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(context, controller.text.trim()), child: const Text('Verify and add')),
-        ],
       ),
     );
     await _disposeDialogControllers([controller]);
-    if (token == null || token.trim().isEmpty || !mounted) return;
-    final client = _availableSupabaseClient;
-    if (client == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Sign in to verify and add Chatter users.')),
-      );
-      return;
-    }
-    try {
-      final rows = await client.rpc('add_contact_by_token', params: {'lookup_token': token.trim()});
-      final results = (rows as List).cast<Map<String, dynamic>>();
-      if (results.isEmpty) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No Chatter account was found for that user ID. Check it and try again.')),
-          );
-        }
-        return;
-      }
-      final profile = results.first;
-      final peerId = profile['id'] as String?;
-      final name = (profile['display_name'] as String? ?? 'Chatter user').trim();
-      if (peerId == null || peerId == client.auth.currentUser?.id) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(peerId == null ? 'That account could not be verified.' : 'You cannot add your own account.')),
-          );
-        }
-        return;
-      }
-      _contactIdsByName[name.toLowerCase()] = peerId;
-      if (!_contacts.any((item) => item.toLowerCase() == name.toLowerCase())) {
-        _contacts.add(name);
-        await widget.store.saveContacts(_contacts);
-      }
-      if (!mounted) return;
-      setState(() => _tab = 1);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('$name is a verified Chatter account and was added.')),
-      );
-    } on PostgrestException catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not verify that user: ${error.message}')),
-        );
-      }
-    } catch (error) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not add this user: $error')),
-        );
-      }
-    }
   }
 
   Future<void> _removeContact(String name) async {
@@ -786,38 +810,135 @@ class _ChatterShellState extends State<ChatterShell> {
   }
 }
 
-class _ProfileView extends StatelessWidget {
+class _ProfileView extends StatefulWidget {
   const _ProfileView();
+  @override
+  State<_ProfileView> createState() => _ProfileViewState();
+}
+
+class _ProfileViewState extends State<_ProfileView> {
+  final _name = TextEditingController();
+  final _username = TextEditingController();
+  final _phone = TextEditingController();
+  final _bio = TextEditingController();
+  final _city = TextEditingController();
+  final _country = TextEditingController();
+  final _website = TextEditingController();
+  bool _loading = true, _saving = false, _loaded = false;
+  String? _avatarUrl, _token;
+
+  @override
+  void dispose() {
+    _name.dispose(); _username.dispose(); _phone.dispose(); _bio.dispose();
+    _city.dispose(); _country.dispose(); _website.dispose(); super.dispose();
+  }
+
+  Future<void> _load() async {
+    if (_loaded) return;
+    _loaded = true;
+    try {
+      final rows = await _availableSupabaseClient!.rpc('get_my_profile');
+      final data = (rows as List).isEmpty ? <String,dynamic>{} : (rows as List).first as Map<String,dynamic>;
+      _name.text = data['display_name'] as String? ?? '';
+      _username.text = data['username'] as String? ?? '';
+      _phone.text = data['phone_number'] as String? ?? '';
+      _bio.text = data['bio'] as String? ?? '';
+      _city.text = data['city'] as String? ?? '';
+      _country.text = data['country'] as String? ?? '';
+      _website.text = data['website'] as String? ?? '';
+      _avatarUrl = data['avatar_url'] as String?;
+      _token = data['public_token'] as String?;
+    } catch (_) { _loaded = false; }
+    finally { if (mounted) setState(() => _loading = false); }
+  }
+
+  Future<void> _pickPhoto() async {
+    final client = _availableSupabaseClient;
+    final uid = client?.auth.currentUser?.id;
+    if (client == null || uid == null) return;
+    try {
+      final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+      if (picked == null || picked.files.isEmpty) return;
+      final file = picked.files.single;
+      final bytes = file.bytes;
+      if (bytes == null || bytes.isEmpty || bytes.length > 5 * 1024 * 1024) throw Exception('Choose an image smaller than 5 MB.');
+      final ext = (file.extension ?? 'jpg').toLowerCase();
+      final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
+      final path = '$uid/avatar.$ext';
+      await client.storage.from('profile-photos').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime, upsert: true));
+      if (mounted) setState(() => _avatarUrl = client.storage.from('profile-photos').getPublicUrl(path));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not upload photo: $e')));
+    }
+  }
+
+  Future<void> _save() async {
+    final client = _availableSupabaseClient;
+    if (client == null || _saving) return;
+    setState(() => _saving = true);
+    try {
+      await client.rpc('save_my_profile', params: {
+        'p_display_name': _name.text.trim(), 'p_username': _username.text.trim(),
+        'p_phone_number': _phone.text.trim().isEmpty ? null : _phone.text.trim(),
+        'p_avatar_url': _avatarUrl, 'p_bio': _bio.text.trim(),
+        'p_city': _city.text.trim(), 'p_country': _country.text.trim(), 'p_website': _website.text.trim(),
+      });
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Profile saved.')));
+    } on PostgrestException catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+    } catch (e) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not save profile: $e')));
+    } finally { if (mounted) setState(() => _saving = false); }
+  }
+
+  Widget _field(String label, TextEditingController controller, {int maxLines = 1, String? hint}) =>
+    TextField(controller: controller, maxLines: maxLines, decoration: InputDecoration(labelText: label, hintText: hint));
 
   @override
   Widget build(BuildContext context) {
     final client = _availableSupabaseClient;
-    if (client == null) {
-      return const Center(child: Text('Sign in to view your account profile.'));
-    }
-    final user = client.auth.currentUser;
-    return FutureBuilder<dynamic>(
-      future: client.rpc('get_my_profile'),
-      builder: (context, snapshot) {
-        if (snapshot.connectionState != ConnectionState.done) return const Center(child: CircularProgressIndicator());
-        if (snapshot.hasError) return Center(child: Padding(padding: const EdgeInsets.all(24), child: Text('Could not load your profile: ${snapshot.error}')));
-        final rows = (snapshot.data as List?) ?? const [];
-        final data = rows.isEmpty ? <String, dynamic>{} : rows.first as Map<String, dynamic>;
-        final name = data['display_name'] as String? ?? user?.userMetadata?['display_name'] as String? ?? 'Mickey Chatbox user';
-        return ListView(
-          padding: const EdgeInsets.all(22),
-          children: [
-            const SizedBox(height: 24),
-            const CircleAvatar(radius: 42, child: Icon(Icons.person, size: 44)),
-            const SizedBox(height: 14),
-            Text(name, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.bold)),
-            Text(user?.email ?? '', textAlign: TextAlign.center),
-            const SizedBox(height: 18),
-            const Text('Your shareable user ID and copy button are available at the top of the navigation menu.'),
-          ],
-        );
-      },
-    );
+    if (client == null) return const Center(child: Text('Sign in to view your account profile.'));
+    if (_loading) { _load(); return const Center(child: CircularProgressIndicator()); }
+    final email = client.auth.currentUser?.email ?? '';
+    return ListView(padding: const EdgeInsets.all(22), children: [
+      const SizedBox(height: 8),
+      Center(child: InkWell(
+        onTap: _pickPhoto, borderRadius: BorderRadius.circular(60),
+        child: Stack(children: [
+          CircleAvatar(radius: 54, backgroundImage: _avatarUrl == null ? null : NetworkImage(_avatarUrl!), child: _avatarUrl == null ? const Icon(Icons.person, size: 54) : null),
+          Positioned(right: 0,bottom: 0,child: CircleAvatar(radius: 17,backgroundColor: Theme.of(context).colorScheme.primary,child: const Icon(Icons.camera_alt,size: 17,color: Colors.white))),
+        ]),
+      )),
+      const SizedBox(height: 8),
+      const Center(child: Text('Tap your photo to change it')),
+      const SizedBox(height: 20),
+      _field('Display name', _name),
+      const SizedBox(height: 12),
+      _field('Username', _username, hint: '3–24 letters, numbers or underscores'),
+      const SizedBox(height: 12),
+      TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number', helperText: 'Searchable only. Not verified yet; never shown publicly.')),
+      const SizedBox(height: 12),
+      _field('About you', _bio, maxLines: 3, hint: 'A short introduction'),
+      const SizedBox(height: 12),
+      _field('City', _city),
+      const SizedBox(height: 12),
+      _field('Country', _country),
+      const SizedBox(height: 12),
+      _field('Website', _website, hint: 'https://…'),
+      const SizedBox(height: 12),
+      InputDecorator(decoration: const InputDecoration(labelText: 'Account email'), child: Text(email.isEmpty ? '******' : '******')),
+      const SizedBox(height: 12),
+      if (_token != null) ListTile(
+        contentPadding: EdgeInsets.zero, title: const Text('Your Chatter ID'), subtitle: Text(_token!),
+        trailing: IconButton(icon: const Icon(Icons.copy), onPressed: () {
+          Clipboard.setData(ClipboardData(text: _token!));
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Chatter ID copied.')));
+        }),
+      ),
+      FilledButton.icon(onPressed: _saving ? null : _save,
+        icon: _saving ? const SizedBox(width:18,height:18,child:CircularProgressIndicator(strokeWidth:2)) : const Icon(Icons.save),
+        label: Text(_saving ? 'Saving…' : 'Save profile')),
+    ]);
   }
 }
 
