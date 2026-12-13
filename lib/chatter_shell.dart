@@ -1350,14 +1350,15 @@ class _ConversationPageState extends State<_ConversationPage> {
     final peerId = widget.chat.peerId;
     final session = _liveSession;
     if (peerId != null) {
-      if (session == null || _liveStatus != 'Live') {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('This contact is not connected right now. Message was not sent.')));
+      if (session == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Secure messaging is still connecting. Please try again in a moment.')));
         return;
       }
       try {
         final now = DateTime.now();
         await session.send(
-          peerId: peerId,          messageId: '${now.microsecondsSinceEpoch}',
+          peerId: peerId,
+          messageId: LiveChatSession.newMessageId(),
           text: value,
           sentAt: now,
         );
