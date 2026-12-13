@@ -225,7 +225,7 @@ class _ChatterShellState extends State<ChatterShell> {
   Future<void> _importEncryptedBackup() async {
     FilePickerResult? picked;
     try {
-      picked = await FilePicker.platform.pickFiles(
+      picked = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['chatterbackup'],
         withData: false,
@@ -985,7 +985,7 @@ class _ProfileViewState extends State<_ProfileView> {
     final uid = client?.auth.currentUser?.id;
     if (client == null || uid == null) return;
     try {
-      final picked = await FilePicker.platform.pickFiles(type: FileType.image, withData: true);
+      final picked = await FilePicker.pickFiles(type: FileType.image, withData: true);
       if (picked == null || picked.files.isEmpty) return;
       final file = picked.files.single;
       final bytes = file.bytes;
@@ -1690,7 +1690,7 @@ class _ConversationPageState extends State<_ConversationPage> {
       if (!await _requireMediaPermission(kind)) return;
     }
     try {
-      final result = await FilePicker.platform.pickFiles(
+      final result = await FilePicker.pickFiles(
         type: type,
         allowMultiple: true,
         withData: false,
