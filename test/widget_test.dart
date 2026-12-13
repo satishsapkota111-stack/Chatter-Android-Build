@@ -73,11 +73,26 @@ void main() {
     expect(store.loadChats().single['name'], 'Mina');
   });
 
+  testWidgets('permissions are available from the app menu', (tester) async {
+    await tester.pumpWidget(ChatterApp(store: MemoryChatStore()));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Open navigation menu'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Permissions').first);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose which device features Chatter can use.'), findsOneWidget);
+    expect(find.text('Photos'), findsOneWidget);
+    expect(find.text('Microphone'), findsOneWidget);
+    expect(find.text('Files and device storage'), findsOneWidget);
+  });
+
   testWidgets('finding Chatter users requires an authenticated account', (tester) async {
     await tester.pumpWidget(ChatterApp(store: MemoryChatStore()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byTooltip('New chat / add verified user'));
+    await tester.tap(find.text('New chat'));
     await tester.pumpAndSettle();
 
     expect(find.text('Sign in to search Chatter users.'), findsOneWidget);
