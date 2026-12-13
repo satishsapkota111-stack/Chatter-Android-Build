@@ -383,7 +383,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(Icons.chat_bubble_rounded, size: 48, color: Color(0xFF12CFC4)),
+                    const Icon(Icons.chat_bubble_rounded, size: 48, color: Color(0xFF111111)),
                     const SizedBox(height: 14),
                     Text('Mickey Chatbox', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
@@ -473,7 +473,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
                     ],
                     if (_error != null) ...[
                       const SizedBox(height: 10),
-                      Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red)),
+                      Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Color(0xFF747983))),
                     ],
                   ],
                 ),
