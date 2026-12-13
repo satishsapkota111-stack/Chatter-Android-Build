@@ -16,7 +16,7 @@ They are **not automatically applied to the hosted Supabase project** by a GitHu
 7. Ensure both templates contain `{{ .Token }}` and do not contain `{{ .ConfirmationURL }}`. Supabase chooses OTP versus magic-link behavior based on these variables. New/unconfirmed accounts use Confirm signup; confirmed accounts use Magic link.
 8. Save, then test with one new Gmail address and inspect Auth Logs plus the recipient's Inbox/Spam folders.
 
-For password recovery, use `recovery.html` as the **Reset password** template and set the subject to `Your Chatter password reset code`.
+For password recovery, open **Reset password**, replace its body with the complete contents of `recovery.html`, and set the subject to `Your Chatter password reset code`. This template must contain `{{ .Token }}` and must not contain `{{ .ConfirmationURL }}`. The app verifies this six-digit code using `OtpType.recovery`, then opens the new-password screen.
 
 ## Gmail SMTP note
 
