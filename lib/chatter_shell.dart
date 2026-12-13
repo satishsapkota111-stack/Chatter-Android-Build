@@ -1159,7 +1159,7 @@ class _ConversationPageState extends State<_ConversationPage> {
       final session = await LiveChatSession.connect(
         peerId: peerId,
         onMessage: (message) async {
-          if (!mounted) return;
+          if (!mounted) throw StateError('Conversation closed before the message was saved.');
           final text = message['text'] as String?;
           if (text == null || text.isEmpty) return;
           setState(() {
