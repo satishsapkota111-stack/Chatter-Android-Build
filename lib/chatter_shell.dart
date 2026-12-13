@@ -228,6 +228,7 @@ class _ChatterShellState extends State<ChatterShell> {
       picked = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['chatterbackup'],
+        allowMultiple: false,
       );
     } catch (error) {
       if (!mounted) return;
