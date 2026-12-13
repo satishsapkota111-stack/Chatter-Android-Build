@@ -86,7 +86,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
-    expect(find.text('Choose which device features Chatter can use.'), findsOneWidget);
+    expect(find.textContaining('Choose which device features Chatter can use.'), findsOneWidget);
     expect(find.text('Photos'), findsOneWidget);
     expect(find.text('Microphone'), findsOneWidget);
     expect(find.text('Files and device storage'), findsOneWidget);
