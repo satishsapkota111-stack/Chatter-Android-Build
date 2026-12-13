@@ -45,17 +45,20 @@ class OfflineDeliveryService {
       throw ArgumentError.value(protocolVersion, 'protocolVersion');
     }
 
-    final inserted = await _client.from('message_envelopes').insert({
-      'sender_id': senderId,
-      'recipient_id': recipientId,
-      'client_message_id': clientMessageId,
-      'ciphertext': ciphertext,
-      'nonce': nonce,
-      'protocol_version': protocolVersion,
-      // Database defaults own creation and seven-day expiry timestamps.
-    }).select('id').single();
+    // Use the narrowly scoped RPC instead of a direct table INSERT. The
+    // database derives sender_id from auth.uid() and validates contact access.
+    final inserted = await _client.rpc(
+      'enqueue_message_envelope',
+      params: {
+        'target_recipient_id': recipientId,
+        'target_client_message_id': clientMessageId,
+        'target_ciphertext': ciphertext,
+        'target_nonce': nonce,
+        'target_protocol_version': protocolVersion,
+      },
+    );
 
-    final envelopeId = inserted['id'] as String;
+    final envelopeId = inserted as String;
     try {
       await notifyRecipient(envelopeId);
     } catch (_) {
