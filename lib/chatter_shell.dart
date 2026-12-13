@@ -223,20 +223,19 @@ class _ChatterShellState extends State<ChatterShell> {
   }
 
   Future<void> _importEncryptedBackup() async {
-    FilePickerResult? picked;
+    List<PlatformFile> picked;
     try {
       picked = await FilePicker.pickFiles(
         type: FileType.custom,
         allowedExtensions: ['chatterbackup'],
-        withData: false,
       );
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Could not open backup picker: $error')));
       return;
     }
-    if (picked == null || picked.files.isEmpty || !mounted) return;
-    final selectedFile = picked.files.single;
+    if (picked.isEmpty || !mounted) return;
+    final selectedFile = picked.single;
     Uint8List? bytes;
     try {
       if (selectedFile.path != null) {
@@ -248,7 +247,7 @@ class _ChatterShellState extends State<ChatterShell> {
         }
         bytes = await backupFile.readAsBytes();
       } else {
-        bytes = selectedFile.bytes;
+        bytes = await selectedFile.readAsBytes();
       }
     } catch (error) {
       if (!mounted) return;
@@ -985,10 +984,10 @@ class _ProfileViewState extends State<_ProfileView> {
     final uid = client?.auth.currentUser?.id;
     if (client == null || uid == null) return;
     try {
-      final picked = await FilePicker.pickFiles(type: FileType.image, withData: true);
-      if (picked == null || picked.files.isEmpty) return;
-      final file = picked.files.single;
-      final bytes = file.bytes;
+      final picked = await FilePicker.pickFile(type: FileType.image);
+      if (picked == null) return;
+      final file = picked;
+      final bytes = await file.readAsBytes();
       if (bytes == null || bytes.isEmpty || bytes.length > 5 * 1024 * 1024) throw Exception('Choose an image smaller than 5 MB.');
       final ext = (file.extension ?? 'jpg').toLowerCase();
       final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
@@ -1690,13 +1689,9 @@ class _ConversationPageState extends State<_ConversationPage> {
       if (!await _requireMediaPermission(kind)) return;
     }
     try {
-      final result = await FilePicker.pickFiles(
-        type: type,
-        allowMultiple: true,
-        withData: false,
-      );
-      if (result == null || !mounted) return;
-      for (final picked in result.files) {
+      final result = await FilePicker.pickFiles(type: type);
+      if (result.isEmpty || !mounted) return;
+      for (final picked in result) {
         final path = picked.path;
         if (path == null) {
           throw StateError('Android did not provide access to ${picked.name}. Please choose a file stored on this device.');
@@ -1712,7 +1707,7 @@ class _ConversationPageState extends State<_ConversationPage> {
         final metadata = await AttachmentVault.save(
           sourcePath: path,
           fileName: picked.name,
-          originalSize: picked.size,
+          originalSize: await picked.length(),
           kind: attachmentKind,
         );
         final encoded = '$_attachmentPrefix${jsonEncode(metadata)}';
