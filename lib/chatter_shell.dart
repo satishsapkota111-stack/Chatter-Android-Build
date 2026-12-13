@@ -960,6 +960,48 @@ class _ProfileViewState extends State<_ProfileView> {
     finally { if (mounted) setState(() => _loading = false); }
   }
 
+  Future<void> _showPhotoPreview() async {
+    final url = _avatarUrl;
+    if (url == null || url.isEmpty) {
+      await _pickPhoto();
+      return;
+    }
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => Dialog(
+        insetPadding: const EdgeInsets.all(18),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            InteractiveViewer(
+              minScale: 0.8,
+              maxScale: 4,
+              child: Image.network(
+                url,
+                fit: BoxFit.contain,
+                width: double.infinity,
+                errorBuilder: (_, __, ___) => const SizedBox(
+                  height: 280,
+                  child: Center(child: Text('Could not load this profile photo.')),
+                ),
+              ),
+            ),
+            Positioned(
+              top: 8,
+              right: 8,
+              child: IconButton.filledTonal(
+                tooltip: 'Close photo',
+                onPressed: () => Navigator.pop(dialogContext),
+                icon: const Icon(Icons.close),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _pickPhoto() async {
     var permission = await Permission.photos.status;
     if (!permission.isGranted && !permission.isLimited) {
@@ -1030,15 +1072,36 @@ class _ProfileViewState extends State<_ProfileView> {
     final email = client.auth.currentUser?.email ?? '';
     return ListView(padding: const EdgeInsets.all(22), children: [
       const SizedBox(height: 8),
-      Center(child: InkWell(
-        onTap: _pickPhoto, borderRadius: BorderRadius.circular(60),
-        child: Stack(children: [
-          CircleAvatar(radius: 54, backgroundImage: _avatarUrl == null ? null : NetworkImage(_avatarUrl!), child: _avatarUrl == null ? const Icon(Icons.person, size: 54) : null),
-          Positioned(right: 0,bottom: 0,child: CircleAvatar(radius: 17,backgroundColor: Theme.of(context).colorScheme.primary,child: const Icon(Icons.camera_alt,size: 17,color: Colors.white))),
-        ]),
+      Center(child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          InkWell(
+            onTap: _showPhotoPreview,
+            borderRadius: BorderRadius.circular(60),
+            child: CircleAvatar(
+              radius: 54,
+              backgroundImage: _avatarUrl == null ? null : NetworkImage(_avatarUrl!),
+              child: _avatarUrl == null ? const Icon(Icons.person, size: 54) : null,
+            ),
+          ),
+          Positioned(
+            right: -2,
+            bottom: -2,
+            child: Material(
+              color: Theme.of(context).colorScheme.primary,
+              shape: const CircleBorder(),
+              child: IconButton(
+                tooltip: 'Change profile photo',
+                onPressed: _pickPhoto,
+                color: Colors.white,
+                icon: const Icon(Icons.camera_alt),
+              ),
+            ),
+          ),
+        ],
       )),
       const SizedBox(height: 8),
-      const Center(child: Text('Tap your photo to change it')),
+      const Center(child: Text('Tap photo to view · camera button to change')),
       const SizedBox(height: 20),
       Text('PERSONAL DETAILS', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.1, color: Theme.of(context).colorScheme.primary)),
       const SizedBox(height: 10),
@@ -1046,7 +1109,18 @@ class _ProfileViewState extends State<_ProfileView> {
       const SizedBox(height: 12),
       _field('Username', _username, hint: '3–24 letters, numbers or underscores'),
       const SizedBox(height: 12),
-      TextField(controller: _phone, keyboardType: TextInputType.phone, decoration: const InputDecoration(labelText: 'Phone number', helperText: 'Optional. Searchable only; never shown publicly or verified.')),
+      TextField(
+        controller: _phone,
+        keyboardType: TextInputType.phone,
+        textInputAction: TextInputAction.next,
+        autofillHints: const [AutofillHints.telephoneNumber],
+        decoration: const InputDecoration(
+          labelText: 'Phone number',
+          hintText: '+82 10 1234 5678',
+          helperText: 'Optional. Saved to your account for contact lookup; never displayed publicly or treated as verified.',
+          prefixIcon: Icon(Icons.phone_outlined),
+        ),
+      ),
       const SizedBox(height: 20),
       Text('ABOUT YOU', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.1, color: Theme.of(context).colorScheme.primary)),
       const SizedBox(height: 10),
