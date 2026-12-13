@@ -16,7 +16,7 @@
 Build #172: https://github.com/satishsapkota111-stack/Chatter-Android-Build/actions/runs/49074552595
 
 ## Still required before Play submission
-- [ ] Confirm final public app name (Chatter vs Mickey Chatbox).
+- [x] Confirm final Google Play app name: Mickey Chatbox. Android launcher label is already configured as Mickey Chatbox.
 - [ ] Provide a working public support email and confirm publisher/developer display name.
 - [ ] Complete real two-account/device messaging test, including offline queue and reconnect; confirm the old RLS insert error is gone.
 - [ ] Test signup, OTP across external email providers, password recovery and change-password.
