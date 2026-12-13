@@ -281,10 +281,11 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
     try {
       await _client.auth.resetPasswordForEmail(_normalizedEmail, redirectTo: AuthGate.authRedirectUrl);
       if (mounted) {
+        _startResendCooldown();
         setState(() {
           _passwordRecovery = true;
           _awaitingCode = true;
-          _message = 'Open the reset link in your email to return here, or enter its 6-digit code if one is shown.';
+          _message = 'A 6-digit password-reset code was sent to $_normalizedEmail. Enter it here to choose a new password.';
         });
       }
     } on AuthException catch (e) {
