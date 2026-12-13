@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:chatter/local_vault.dart';
 import 'package:chatter/main.dart';
 
@@ -314,9 +315,16 @@ void main() {
     expect(find.text('Copy code'), findsOneWidget);
     final codeText = tester.widget<SelectableText>(find.byWidgetPredicate((widget) => widget is SelectableText && widget.data == code));
     expect(codeText.style?.fontFamily, 'monospace');
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, (call) async {
+      if (call.method == 'Clipboard.setData') return null;
+      return null;
+    });
     await tester.tap(find.text('Copy code'));
     await tester.pumpAndSettle();
     expect(find.text('Code copied.'), findsOneWidget);
+    TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+        .setMockMethodCallHandler(SystemChannels.platform, null);
   });
   testWidgets('long messages have no application character cap and persist', (tester) async {
     final store = MemoryChatStore();
