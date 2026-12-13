@@ -1,0 +1,47 @@
+project_id = "chatter"
+
+[api]
+enabled = true
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+shadow_port = 54320
+major_version = 17
+
+[db.migrations]
+enabled = true
+
+[db.seed]
+enabled = false
+
+[realtime]
+enabled = true
+
+[studio]
+enabled = true
+
+[auth]
+enabled = true
+site_url = "https://chatter-preview-satishsapkota111-4654.vercel.app"
+additional_redirect_urls = ["http://127.0.0.1:3000", "https://chatter-preview-satishsapkota111-4654.vercel.app/**"]
+jwt_expiry = 3600
+enable_signup = true
+
+[auth.email]
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = true
+
+[storage]
+enabled = false
+
+[auth.email.template.confirmation]
+subject = "Your Chatter verification code"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.magic_link]
+subject = "Your Chatter sign-in code"
+content_path = "./supabase/templates/magic_link.html"
