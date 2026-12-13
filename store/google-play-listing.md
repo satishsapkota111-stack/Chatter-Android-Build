@@ -1,6 +1,6 @@
 # Mickey Chatbox — Google Play listing draft
 
-**App name:** Mickey Chatbox (final choice pending: Chatter vs Mickey Chatbox)  
+**App name:** Mickey Chatbox (confirmed final Play Store title)  
 **Application ID:** `app.chatter.mobile.chatter`  
 **Category:** Communication  
 **Initial release track:** Internal testing first; not approved for production release.
