@@ -73,17 +73,15 @@ void main() {
     expect(store.loadChats().single['name'], 'Mina');
   });
 
-  testWidgets('new chat requires a shareable user ID instead of saving an unverified name', (tester) async {
+  testWidgets('finding Chatter users requires an authenticated account', (tester) async {
     await tester.pumpWidget(ChatterApp(store: MemoryChatStore()));
     await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('New chat / add verified user'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Add a Chatter user'), findsOneWidget);
-    expect(find.text('Shareable user ID'), findsOneWidget);
-    expect(find.text('Verify and add'), findsOneWidget);
-    expect(find.text('Name'), findsNothing);
+    expect(find.text('Sign in to search Chatter users.'), findsOneWidget);
+    expect(find.text('Add a Chatter user'), findsNothing);
   });
 
   testWidgets('chat search filters by contact name and message preview', (tester) async {
