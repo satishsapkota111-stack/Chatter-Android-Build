@@ -1,29 +1,35 @@
 # Mickey Chatbox — Google Play launch checklist
 
-## Completed preparation
+## Preparation verified on 13 December 2026
 - [x] Public landing page and latest-APK download link.
-- [x] Privacy policy updated with current account/profile/message/photo/storage data flows and limitations.
-- [x] External account deletion page added with email recovery-code verification.
-- [x] Supabase deletion function updated to remove profile photos before deleting the Auth user.
-- [x] Privacy policy and deletion links added to website navigation.
-- [x] Android configuration enforces target API 36.
-- [x] Workflow can build a signed AAB when upload-key secrets are configured.
-- [x] In-app Privacy screen includes privacy-policy and external account-deletion links.
+- [x] Privacy policy published and linked in app.
+- [x] External account deletion page published and linked in app.
+- [x] Supabase deletion function v4 deployed; profile-photo cleanup runs before Auth deletion.
+- [x] Android configuration enforces target API 36; build #172 passed this step.
+- [x] Play icon (512×512 PNG with alpha) and feature graphic (1024×500 RGB) generated in build #172.
+- [x] Dart analysis and automated tests passed in build #172.
+- [x] Release APK built and published in build #172.
+- [x] Latest APK copied into private Chatter repo and device agent reported copying it to Android/Download/Mickey-Chatbox.apk. Installation and real-device behavior are not yet verified.
+- [x] Client message enqueue path uses authenticated enqueue_message_envelope RPC; real two-account delivery test is still pending.
+- [x] Added contact_id index and recorded migration in Supabase.
+
+Build #172: https://github.com/satishsapkota111-stack/Chatter-Android-Build/actions/runs/49074552595
 
 ## Still required before Play submission
-- [ ] Confirm final public app name (Mickey Chatbox vs Chatter) and publisher/developer name.
-- [ ] Provide a working support email address.
-- [ ] Create/verify Google Play Console developer account and complete identity verification.
-- [ ] Create an upload keystore and securely back it up.
-- [ ] Add GitHub Actions secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ANDROID_KEYSTORE_PASSWORD.
-- [ ] Verify a signed AAB and upload it to Internal testing.
-- [ ] Verify targetSdkVersion 36 in the actual generated manifest/AAB.
-- [ ] Increment versionCode for every Play upload.
-- [ ] Export/check 512×512 RGB app icon; create 1024×500 feature graphic and genuine phone screenshots.
-- [ ] Complete Data Safety, data deletion, ads, target audience, content rating and app access declarations.
-- [ ] Test signup, OTP, recovery, account deletion, two-device messaging, permissions, file transfer and backup/restore.
-- [ ] Test profile-photo cleanup and external deletion end-to-end.
-- [ ] Review custom message encryption; do not claim audited E2EE or forward secrecy.
-- [ ] Confirm the profile-photo bucket privacy choice; it is currently public-read.
+- [ ] Confirm final public app name (Chatter vs Mickey Chatbox).
+- [ ] Provide a working public support email and confirm publisher/developer display name.
+- [ ] Complete real two-account/device messaging test, including offline queue and reconnect; confirm the old RLS insert error is gone.
+- [ ] Test signup, OTP across external email providers, password recovery and change-password.
+- [ ] Test in-app and external account deletion with a real account, including profile-photo cleanup.
+- [ ] Decide whether to retain the public-read profile-photo bucket or move to private storage with signed URLs.
+- [ ] Enable Supabase leaked-password protection.
+- [ ] Complete independent review of custom message-encryption design; do not claim audited E2EE or forward secrecy.
+- [ ] Configure Firebase/FCM and test notifications, or disable/omit notification claims for first release.
+- [ ] Test direct file transfer across Wi-Fi/mobile networks and NAT; configure TURN if required.
+- [ ] Capture at least two genuine screenshots from the tested app.
+- [ ] Finalize Data Safety, privacy disclosures, content rating, target audience, ads and app-access declarations.
+- [ ] Generate and back up upload keystore; add GitHub Actions secrets: ANDROID_KEYSTORE_BASE64, ANDROID_KEY_ALIAS, ANDROID_KEY_PASSWORD, ANDROID_KEYSTORE_PASSWORD.
+- [ ] Build and verify signed AAB, package ID and versionCode; test the Play-delivered AAB on Internal testing.
+- [ ] Complete the testing-track requirement shown by Play Console.
 
-**Current status: Not Play-ready.** Messaging still has a reported send failure. The AAB requires upload-key secrets. External deletion and photo cleanup are implemented but not yet tested with a real account. Store artwork, screenshots, publisher identity and support email remain outstanding.
+**Current status: Not Play-ready.** Build and artwork preparation are complete, but signed AAB, live functional testing, real screenshots, support contact, and several security/privacy checks remain.
