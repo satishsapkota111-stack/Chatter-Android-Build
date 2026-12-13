@@ -100,7 +100,7 @@ jobs:
           git clone --depth 1 "https://x-access-token:$CHATTER_PRIVATE_REPO_TOKEN@github.com/satishsapkota111-stack/Chatter.git" private
           mkdir -p "private/device-bridge/diagnostics/build-failures"
           DEST="private/device-bridge/diagnostics/build-failures/$RUN_ID-attempt-$RUN_ATTEMPT.md"
-          cp report/report.md "$DEST"
+          cp report.md "$DEST"
           git -C private config user.name "github-actions[bot]"
           git -C private config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C private add "$DEST"
