@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101b3d"><meta name="description" content="Mickey Chatbox — private one-to-one messaging.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="./icon.svg"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Mickey Chatbox">
+<link rel="stylesheet" href="./styles.css"><title>Mickey Chatbox</title>
+</head>
+<body>
+<div class="app-shell">
+<header class="topbar"><a class="brand" href="./"><img src="./icon.svg" alt=""><span>Mickey Chatbox</span></a><div class="top-actions"><span id="connection" class="connection">Offline</span><button id="signout" class="quiet hidden">Sign out</button></div></header>
+<main>
+<section id="auth-view" class="auth-wrap">
+<div class="brand-mark"><img src="./icon.svg" alt=""></div><p class="eyebrow">YOUR SPACE TO TALK</p><h1 id="auth-title">Welcome back</h1><p class="muted" id="auth-copy">Sign in to continue your conversations.</p>
+<form id="auth-form" class="panel">
+<label id="name-label" class="hidden">Display name<input id="display-name" autocomplete="name" maxlength="60"></label>
+<label>Email address<input id="email" type="email" autocomplete="email" required></label>
+<label id="password-label">Password<input id="password" type="password" autocomplete="current-password" minlength="8"></label>
+<label id="code-label" class="hidden">Email code<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}"></label>
+<p id="auth-message" class="message" role="status"></p>
+<button id="auth-submit" class="primary" type="submit">Sign in</button>
+<button id="otp-toggle" class="link-button" type="button">Use an email code instead</button>
+</form>
+<p class="switch-auth"><span id="switch-copy">New to Mickey Chatbox?</span> <button id="switch-mode" class="link-button" type="button">Create account</button></p>
+<p class="fineprint">Your account uses the Mickey Chatbox secure sign-in service. Never share your email code or password.</p>
+</section>
+<section id="chat-view" class="chat-layout hidden">
+<aside class="sidebar"><div class="profile-line"><div class="avatar" id="my-avatar">M</div><div class="profile-copy"><strong id="my-name">My account</strong><small id="my-email"></small></div></div>
+<div class="section-label">CONTACTS <button id="add-contact" class="icon-button" aria-label="Add contact">＋</button></div>
+<div id="contact-list" class="contact-list"></div>
+<div class="sidebar-note">Messages are encrypted before delivery. Keep your browser data safe and export nothing to shared devices.</div></aside>
+<section class="conversation">
+<div id="empty-chat" class="empty-chat"><div class="empty-icon">✦</div><h2>Your conversations</h2><p>Choose a contact to open a private chat.</p></div>
+<div id="active-chat" class="active-chat hidden"><div class="chat-heading"><div class="avatar" id="peer-avatar">C</div><div><strong id="peer-name">Contact</strong><small id="peer-status">Connecting securely…</small></div></div>
+<div id="messages" class="messages" aria-live="polite"></div>
+<form id="message-form" class="composer"><textarea id="message-input" rows="1" maxlength="4000" placeholder="Write a message…" required></textarea><button class="send-button" type="submit" aria-label="Send message">➤</button></form>
+</div></section></section>
+</main>
+<div id="toast" class="toast" role="status"></div>
+</div>
+<dialog id="add-dialog"><form method="dialog" id="add-form"><h2>Add a contact</h2><p>Enter their Mickey Chatbox user ID or contact token.</p><label>Contact ID / token<input id="contact-token" autocomplete="off" required maxlength="120"></label><div class="dialog-actions"><button class="quiet" value="cancel">Cancel</button><button id="add-submit" class="primary" value="default">Add contact</button></div><p id="add-message" class="message"></p></form></dialog>
+<script type="module" src="./app.js"></script>
+</body></html>
