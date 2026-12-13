@@ -302,31 +302,22 @@ void main() {
 
   testWidgets('fenced code messages keep formatting and show a copy action below each block', (tester) async {
     final store = MemoryChatStore();
-    const code = 'void main() {\\n  print("hello");\\n}';
+    const code = 'void main() {\n  print("hello");\n}';
     await store.saveChats(<Map<String, dynamic>>[
-      <String, dynamic>{
-        'name': 'Nina',
-        'preview': 'Example',
-        'messages': <String>['Here is code:\\n```dart\\n$code\\n```'],
-      },
+      <String, dynamic>{'name': 'Nina', 'preview': 'Example', 'messages': <String>['Here is code:\n```dart\n$code\n```']},
     ]);
     await tester.pumpWidget(ChatterApp(store: store));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Nina'));
     await tester.pumpAndSettle();
-
     expect(find.text('dart'), findsOneWidget);
     expect(find.text('Copy code'), findsOneWidget);
-    final codeText = tester.widget<SelectableText>(
-      find.byWidgetPredicate((widget) => widget is SelectableText && widget.data == code),
-    );
+    final codeText = tester.widget<SelectableText>(find.byWidgetPredicate((widget) => widget is SelectableText && widget.data == code));
     expect(codeText.style?.fontFamily, 'monospace');
-
     await tester.tap(find.text('Copy code'));
     await tester.pumpAndSettle();
     expect(find.text('Code copied.'), findsOneWidget);
   });
-
   testWidgets('long messages have no application character cap and persist', (tester) async {
     final store = MemoryChatStore();
     await store.saveChats(<Map<String, dynamic>>[
