@@ -45,3 +45,7 @@ content_path = "./supabase/templates/confirmation.html"
 [auth.email.template.magic_link]
 subject = "Your Chatter sign-in code"
 content_path = "./supabase/templates/magic_link.html"
+
+[auth.email.template.recovery]
+subject = "Your Chatter password reset code"
+content_path = "./supabase/templates/recovery.html"
