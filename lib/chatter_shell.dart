@@ -1473,7 +1473,18 @@ class _ConversationPageState extends State<_ConversationPage> {
 
   Widget _messageContent(String message) {
     final attachment = _attachmentFromMessage(message);
-    if (attachment == null) return Text(message);
+    if (attachment == null) {
+      return _FormattedMessage(
+        message: message,
+        onCopyCode: (code) async {
+          await Clipboard.setData(ClipboardData(text: code));
+          if (!mounted) return;
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Code copied.')),
+          );
+        },
+      );
+    }
     final kind = attachment['kind'] as String? ?? 'file';
     final icon = switch (kind) {
       'photo' => Icons.image_outlined,
@@ -1614,6 +1625,132 @@ class _ConversationPageState extends State<_ConversationPage> {
     ]),
   );
 }
+
+
+/// Renders fenced code separately from prose so indentation and line breaks
+/// remain intact. Each code block gets its own copy action directly below it.
+class _FormattedMessage extends StatelessWidget {
+  const _FormattedMessage({required this.message, required this.onCopyCode});
+
+  final String message;
+  final ValueChanged<String> onCopyCode;
+
+  static final RegExp _fencedCode = RegExp(r'```([^\n`]*)\n([\s\S]*?)(?:```|$)');
+
+  @override
+  Widget build(BuildContext context) {
+    final normalized = message.replaceAll('\r\n', '\n');
+    final matches = _fencedCode.allMatches(normalized).toList();
+    if (matches.isEmpty) return Text(message);
+
+    final children = <Widget>[];
+    var cursor = 0;
+    for (final match in matches) {
+      if (match.start > cursor) {
+        final prose = normalized.substring(cursor, match.start);
+        if (prose.isNotEmpty) {
+          children.add(Text(prose));
+          children.add(const SizedBox(height: 8));
+        }
+      }
+
+      final language = (match.group(1) ?? '').trim();
+      final code = (match.group(2) ?? '').replaceFirst(RegExp(r'\n
+  const _EmptyState({required this.icon, required this.title, required this.message, this.action});
+  final IconData icon;
+  final String title;
+  final String message;
+  final Widget? action;
+  @override
+  Widget build(BuildContext context) => Center(
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.all(20),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 380),
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          Container(
+            width: 76, height: 76,
+            decoration: BoxDecoration(color: Theme.of(context).colorScheme.primaryContainer, borderRadius: BorderRadius.circular(24)),
+            child: Icon(icon, size: 34, color: Theme.of(context).colorScheme.onPrimaryContainer),
+          ),
+          const SizedBox(height: 22),
+          Text(title, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          const SizedBox(height: 9),
+          Text(message, textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyLarge?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant, height: 1.45)),
+          if (action != null) ...[const SizedBox(height: 22), action!],
+        ]),
+      ),
+    ),
+  );
+}), '');
+      final colors = Theme.of(context).colorScheme;
+      children.add(Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerHighest.withValues(alpha: 0.72),
+          borderRadius: BorderRadius.circular(10),
+          border: Border.all(color: colors.outlineVariant),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (language.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 9, 12, 0),
+                child: Text(
+                  language,
+                  style: TextStyle(
+                    color: colors.onSurfaceVariant,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ),
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.all(12),
+              child: SelectableText(
+                code,
+                style: TextStyle(
+                  color: colors.onSurface,
+                  fontFamily: 'monospace',
+                  fontSize: 13,
+                  height: 1.45,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ));
+      children.add(Align(
+        alignment: Alignment.centerLeft,
+        child: TextButton.icon(
+          key: ValueKey<String>('copy-code-${match.start}'),
+          onPressed: () => onCopyCode(code),
+          icon: const Icon(Icons.copy_rounded, size: 16),
+          label: const Text('Copy code'),
+          style: TextButton.styleFrom(
+            visualDensity: VisualDensity.compact,
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+          ),
+        ),
+      ));
+      cursor = match.end;
+    }
+
+    if (cursor < normalized.length) {
+      children.add(Text(normalized.substring(cursor)));
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: children,
+    );
+  }
+}
+
 
 class _EmptyState extends StatelessWidget {
   const _EmptyState({required this.icon, required this.title, required this.message, this.action});
