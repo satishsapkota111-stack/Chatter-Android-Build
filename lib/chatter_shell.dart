@@ -864,7 +864,7 @@ class _ProfileViewState extends State<_ProfileView> {
       if (bytes == null || bytes.isEmpty || bytes.length > 5 * 1024 * 1024) throw Exception('Choose an image smaller than 5 MB.');
       final ext = (file.extension ?? 'jpg').toLowerCase();
       final mime = ext == 'png' ? 'image/png' : (ext == 'webp' ? 'image/webp' : 'image/jpeg');
-      final path = '$uid/avatar.$ext';
+      final path = '$uid/avatar-${DateTime.now().millisecondsSinceEpoch}.$ext';
       await client.storage.from('profile-photos').uploadBinary(path, bytes, fileOptions: FileOptions(contentType: mime, upsert: true));
       if (mounted) setState(() => _avatarUrl = client.storage.from('profile-photos').getPublicUrl(path));
     } catch (e) {
