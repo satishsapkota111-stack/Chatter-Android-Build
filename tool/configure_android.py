@@ -81,12 +81,14 @@ def apply_google_plugin(path: Path, kotlin: bool) -> None:
             "minSdk = maxOf(flutter.minSdkVersion, 23)",
             text,
         )
-        text = re.sub(r"targetSdk\\s*=\\s*flutter\\.targetSdkVersion", "targetSdk = 36", text)
+        text = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 36", text)
     else:
         text = re.sub(r"compileSdkVersion\s+flutter\.compileSdkVersion", "compileSdkVersion 37", text)
         text = re.sub(r"compileSdk\s*=\s*flutter\.compileSdkVersion", "compileSdk = 37", text)
         text = re.sub(r"minSdk\s*=\s*flutter\.minSdkVersion", "minSdk = 23", text)
         text = re.sub(r"minSdkVersion\s+flutter\.minSdkVersion", "minSdkVersion 23", text)
+        text = re.sub(r"targetSdkVersion\s+flutter\.targetSdkVersion", "targetSdkVersion 36", text)
+        text = re.sub(r"targetSdk\s*=\s*flutter\.targetSdkVersion", "targetSdk = 36", text)
     write(path, text)
 
 
