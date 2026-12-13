@@ -49,6 +49,13 @@ class _ChatterAppState extends State<ChatterApp> {
   static const _settingsStorage = FlutterSecureStorage();
   ThemeMode _themeMode = ThemeMode.system;
 
+  static const _navy = Color(0xFF101B3D);
+  static const _deepNavy = Color(0xFF08132D);
+  static const _teal = Color(0xFF12CFC4);
+  static const _blue = Color(0xFF168BFF);
+  static const _lightCanvas = Color(0xFFF3F7FF);
+  static const _border = Color(0xFFDCE7F4);
+
   @override
   void initState() {
     super.initState();
@@ -86,20 +93,34 @@ class _ChatterAppState extends State<ChatterApp> {
 
   @override
   Widget build(BuildContext context) {
-    const seed = Color(0xFF7167E8);
+    final lightScheme = ColorScheme.fromSeed(
+      seedColor: _teal,
+      primary: _teal,
+      secondary: _blue,
+      tertiary: const Color(0xFFFF986B),
+      brightness: Brightness.light,
+    );
+    final darkScheme = ColorScheme.fromSeed(
+      seedColor: _teal,
+      primary: _teal,
+      secondary: const Color(0xFF62B7FF),
+      tertiary: const Color(0xFFFFA77D),
+      brightness: Brightness.dark,
+    );
     return MaterialApp(
       title: 'Mickey Chatbox',
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _messengerKey,
       theme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.light),
-        scaffoldBackgroundColor: const Color(0xFFF5F8FF),
-        cardTheme: CardThemeData(color: Colors.white, elevation: 0.5, margin: const EdgeInsets.all(8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: Color(0xFFE7ECF6)))),
-        floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: Color(0xFF7167E8), foregroundColor: Colors.white),
-        snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: const Color(0xFF29354D), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+        colorScheme: lightScheme,
+        scaffoldBackgroundColor: _lightCanvas,
+        cardTheme: CardThemeData(color: Colors.white, elevation: 0.5, margin: const EdgeInsets.all(8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: _border))),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: _teal, foregroundColor: _deepNavy),
+        snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: _navy, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
         appBarTheme: const AppBarTheme(
-          backgroundColor: Color(0xFFF5F8FF),
+          backgroundColor: _lightCanvas,
+          foregroundColor: _navy,
           surfaceTintColor: Colors.transparent,
           centerTitle: false,
         ),
@@ -108,24 +129,37 @@ class _ChatterAppState extends State<ChatterApp> {
           fillColor: Colors.white,
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Color(0xFFE5E7EF)),
+            borderSide: const BorderSide(color: _border),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Color(0xFFE5E7EF)),
+            borderSide: const BorderSide(color: _border),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: seed, width: 1.5),
+            borderSide: const BorderSide(color: _teal, width: 1.7),
           ),
         ),
       ),
       themeMode: _themeMode,
       darkTheme: ThemeData(
         useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(seedColor: seed, brightness: Brightness.dark),
-        scaffoldBackgroundColor: const Color(0xFF10131B),
-        appBarTheme: const AppBarTheme(backgroundColor: Color(0xFF10131B), surfaceTintColor: Colors.transparent),
+        colorScheme: darkScheme,
+        scaffoldBackgroundColor: _deepNavy,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: _deepNavy,
+          foregroundColor: Color(0xFFF3F7FF),
+          surfaceTintColor: Colors.transparent,
+        ),
+        cardTheme: CardThemeData(
+          color: const Color(0xFF142448),
+          elevation: 0.5,
+          margin: const EdgeInsets.all(8),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: Color(0xFF263A60)),
+          ),
+        ),
       ),
       home: widget.store == null ? const AuthGate() : ChatterShell(store: widget.store!, themeMode: _themeMode, onThemeModeChanged: _setThemeMode),
     );
