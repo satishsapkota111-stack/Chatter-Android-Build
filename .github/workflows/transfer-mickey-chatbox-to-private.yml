@@ -61,10 +61,36 @@ jobs:
           git -C "$PRIVATE_DIR" config user.name "github-actions[bot]"
           git -C "$PRIVATE_DIR" config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C "$PRIVATE_DIR" add device-bridge/downloads/Mickey-Chatbox.apk device-bridge/downloads/Mickey-Chatbox.apk.sha256
-          if git -C "$PRIVATE_DIR" diff --cached --quiet; then
+          if ! git -C "$PRIVATE_DIR" diff --cached --quiet; then
+            git -C "$PRIVATE_DIR" commit -m "Update Mickey Chatbox APK from latest verified build"
+            git -C "$PRIVATE_DIR" -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH_HEADER" push origin HEAD:main
+          else
             echo "Private repository already contains this exact APK."
-            exit 0
           fi
-          git -C "$PRIVATE_DIR" commit -m "Update Mickey Chatbox APK from latest verified build"
+
+          # Queue only after the APK and its checksum are committed privately.
+          BASE_SHA="$(git -C "$PRIVATE_DIR" rev-parse HEAD)"
+          TASK_ID="mickey-chatbox-delivery-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          QUEUE_DIR="$PRIVATE_DIR/device-bridge/queue"
+          mkdir -p "$QUEUE_DIR"
+          TASK_PATH="$QUEUE_DIR/$TASK_ID.json"
+          python3 - "$TASK_PATH" "$TASK_ID" "$BASE_SHA" <<'PY'
+          import json, pathlib, sys
+          path, task_id, base_sha = sys.argv[1:]
+          payload = {
+              "id": task_id,
+              "project": "chatter",
+              "repository": "satishsapkota111-stack/Chatter",
+              "branch": "main",
+              "approved": True,
+              "base_sha": base_sha,
+              "operations": [{"type": "copy_private_apk_to_downloads"}],
+              "checks": ["git_diff_check"],
+          }
+          pathlib.Path(path).write_text(json.dumps(payload, indent=2) + "\\n", encoding="utf-8")
+          PY
+          git -C "$PRIVATE_DIR" add "device-bridge/queue/$TASK_ID.json"
+          git -C "$PRIVATE_DIR" commit -m "Queue verified Mickey Chatbox phone delivery"
           git -C "$PRIVATE_DIR" -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $AUTH_HEADER" push origin HEAD:main
           unset AUTH_HEADER
+          echo "Phone delivery task queued: $TASK_ID (base $BASE_SHA)"
