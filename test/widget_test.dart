@@ -88,7 +88,17 @@ void main() {
 
     expect(find.textContaining('Choose which device features Chatter can use.'), findsOneWidget);
     expect(find.text('Photos'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Microphone'),
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Microphone'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Files and device storage'),
+      240,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Files and device storage'), findsOneWidget);
   });
 
