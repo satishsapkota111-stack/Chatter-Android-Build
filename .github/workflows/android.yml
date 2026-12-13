@@ -89,6 +89,13 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release --target-platform android-arm64
 
+      - name: Verify release APK package identity and target API
+        run: |
+          AAPT=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)
+          BADGING=$("$AAPT" dump badging build/app/outputs/flutter-apk/app-release.apk)
+          echo "$BADGING" | grep -F "package: name='app.chatter.mobile.chatter'"
+          echo "$BADGING" | grep -F "targetSdkVersion:'36'"
+
       - name: Configure Play upload signing when secrets are available
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -110,7 +117,7 @@ jobs:
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-        run: flutter build appbundle --release --target-platform android-arm64
+        run: flutter build appbundle --release
 
       - name: Upload signed Android App Bundle artifact
         if: env.PLAY_SIGNING_READY == 'true'
