@@ -1723,7 +1723,7 @@ class _ConversationPageState extends State<_ConversationPage> {
           if (transfer == null || _liveStatus != 'Live') {
             throw StateError('Live connection is not ready. Keep both chat screens open and retry.');
           }
-          await transfer.sendFile(path: path, name: picked.name, size: picked.size);
+          await transfer.sendFile(path: path, name: picked.name, size: await picked.length());
         }
       }
       if (!mounted) return;
