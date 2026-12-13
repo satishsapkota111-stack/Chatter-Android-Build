@@ -1042,6 +1042,61 @@ class _ProfileViewState extends State<_ProfileView> {
     }
   }
 
+  Future<void> _changePassword() async {
+    final client = _availableSupabaseClient;
+    final email = client?.auth.currentUser?.email;
+    if (client == null || email == null || email.isEmpty) return;
+    final current = TextEditingController();
+    final next = TextEditingController();
+    final confirm = TextEditingController();
+    final values = await showDialog<List<String>>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Change password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(controller: current, obscureText: true, decoration: const InputDecoration(labelText: 'Current password')),
+            const SizedBox(height: 10),
+            TextField(controller: next, obscureText: true, decoration: const InputDecoration(labelText: 'New password')),
+            const SizedBox(height: 10),
+            TextField(controller: confirm, obscureText: true, decoration: const InputDecoration(labelText: 'Confirm new password')),
+            const SizedBox(height: 8),
+            const Text('Use 8+ characters with uppercase, lowercase, a number and a symbol.', style: TextStyle(fontSize: 12)),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Cancel')),
+          FilledButton(onPressed: () {
+            final p = next.text;
+            final strong = p.length >= 8 &&
+                RegExp(r'[a-z]').hasMatch(p) &&
+                RegExp(r'[A-Z]').hasMatch(p) &&
+                RegExp(r'[0-9]').hasMatch(p) &&
+                RegExp(r'[^A-Za-z0-9]').hasMatch(p);
+            if (current.text.isEmpty || !strong || p != confirm.text) return;
+            Navigator.pop(dialogContext, [current.text, p]);
+          }, child: const Text('Update password')),
+        ],
+      ),
+    );
+    await _disposeDialogControllers([current, next, confirm]);
+    if (values == null || !mounted) return;
+    try {
+      await client.auth.signInWithPassword(email: email, password: values[0]);
+      await client.auth.updateUser(UserAttributes(password: values[1]));
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Password changed successfully.')));
+    } on AuthException catch (e) {
+      if (!mounted) return;
+      final message = e.message.toLowerCase().contains('invalid login credentials')
+          ? 'Current password is incorrect.'
+          : 'Could not change password. Please try again.';
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    } catch (_) {
+      if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Could not change password. Check your connection and try again.')));
+    }
+  }
+
   Future<void> _save() async {
     final client = _availableSupabaseClient;
     if (client == null || _saving) return;
@@ -1135,6 +1190,8 @@ class _ProfileViewState extends State<_ProfileView> {
       Text('ACCOUNT', style: Theme.of(context).textTheme.labelLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: 1.1, color: Theme.of(context).colorScheme.primary)),
       const SizedBox(height: 10),
       InputDecorator(decoration: const InputDecoration(labelText: 'Account email'), child: Text(email.isEmpty ? 'Not available' : email)),
+      const SizedBox(height: 8),
+      OutlinedButton.icon(onPressed: _changePassword, icon: const Icon(Icons.lock_reset_outlined), label: const Text('Change password')),
       const SizedBox(height: 12),
       if (_token != null) ListTile(
         contentPadding: EdgeInsets.zero, title: const Text('Your Chatter ID'), subtitle: Text(_token!),
