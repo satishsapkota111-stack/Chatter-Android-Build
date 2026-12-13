@@ -80,7 +80,7 @@ class _PasswordRecoveryPageState extends State<_PasswordRecoveryPage> {
       padding: const EdgeInsets.all(24),
       child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 430),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Icon(Icons.lock_reset_rounded, size: 48, color: Color(0xFF7167E8)),
+          const Icon(Icons.lock_reset_rounded, size: 48, color: Color(0xFF12CFC4)),
           const SizedBox(height: 16),
           Text('Choose a new password', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 20),
@@ -383,7 +383,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(Icons.chat_bubble_rounded, size: 48, color: Color(0xFF7167E8)),
+                    const Icon(Icons.chat_bubble_rounded, size: 48, color: Color(0xFF12CFC4)),
                     const SizedBox(height: 14),
                     Text('Mickey Chatbox', textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
