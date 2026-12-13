@@ -749,9 +749,9 @@ class _ChatterShellState extends State<ChatterShell> {
                       margin: const EdgeInsets.fromLTRB(16, 12, 16, 14),
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        gradient: const LinearGradient(colors: [Color(0xFFE1F8F6), Color(0xFFE8F2FF)], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                        color: const Color(0xFFFCFDFF),
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: const Color(0xFFDCE7F4)),
+                        border: Border.all(color: const Color(0xFFE8EBF0)),
                       ),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                         Row(children: [
@@ -764,10 +764,10 @@ class _ChatterShellState extends State<ChatterShell> {
                           const Icon(Icons.chevron_right_rounded),
                         ]),
                         const SizedBox(height: 15),
-                        const Text('YOUR USER ID', style: TextStyle(fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w800, color: Color(0xFF77849A))),
+                        const Text('YOUR USER ID', style: TextStyle(fontSize: 10, letterSpacing: 1.1, fontWeight: FontWeight.w800, color: Color(0xFF747983))),
                         const SizedBox(height: 5),
                         Row(children: [
-                          Expanded(child: SelectableText(snapshot.connectionState == ConnectionState.waiting ? 'Loading…' : (token ?? 'Not assigned yet'), style: const TextStyle(fontSize: 14, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: Color(0xFF087F83)))),
+                          Expanded(child: SelectableText(snapshot.connectionState == ConnectionState.waiting ? 'Loading…' : (token ?? 'Not assigned yet'), style: const TextStyle(fontSize: 14, letterSpacing: 1.4, fontWeight: FontWeight.w800, color: Color(0xFF111111)))),
                           IconButton(
                             tooltip: 'Copy user ID',
                             visualDensity: VisualDensity.compact,
@@ -2042,7 +2042,7 @@ class _ConversationPageState extends State<_ConversationPage> {
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 11),
                           constraints: const BoxConstraints(maxWidth: 300),
-                          decoration: BoxDecoration(color: incoming ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF30343D) : const Color(0xFFE4E6EB)) : const Color(0xFF168BFF), borderRadius: BorderRadius.only(topLeft: const Radius.circular(18), topRight: const Radius.circular(18), bottomLeft: Radius.circular(incoming ? 4 : 18), bottomRight: Radius.circular(incoming ? 18 : 4))),
+                          decoration: BoxDecoration(color: incoming ? (Theme.of(context).brightness == Brightness.dark ? const Color(0xFF30343D) : const Color(0xFFE4E6EB)) : const Color(0xFF111111), borderRadius: BorderRadius.only(topLeft: const Radius.circular(18), topRight: const Radius.circular(18), bottomLeft: Radius.circular(incoming ? 4 : 18), bottomRight: Radius.circular(incoming ? 18 : 4))),
                           child: DefaultTextStyle(style: TextStyle(color: incoming ? Theme.of(context).colorScheme.onSurface : Colors.white, fontSize: 15), child: _messageContent(visibleMessage)),
                         ),
                       ),
@@ -2082,7 +2082,7 @@ class _ConversationPageState extends State<_ConversationPage> {
                 PopupMenuItem(value: 'file', child: ListTile(leading: Icon(Icons.attach_file), title: Text('Files'), dense: true)),
               ],
             ),
-            IconButton(tooltip: 'Choose emoji', onPressed: _showEmojiPicker, icon: const Icon(Icons.emoji_emotions_outlined, color: Color(0xFF0084FF))),
+            IconButton(tooltip: 'Choose emoji', onPressed: _showEmojiPicker, icon: const Icon(Icons.emoji_emotions_outlined, color: Color(0xFF111111))),
             Expanded(child: TextField(controller: _message, minLines: 1, maxLines: 6, keyboardType: TextInputType.multiline, textInputAction: TextInputAction.newline, onSubmitted: (_) async => _send(), onChanged: (value) { widget.chat.draft = value; widget.onPersist(); }, decoration: const InputDecoration(hintText: 'Aa', isDense: true, contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 12)))),
             const SizedBox(width: 8),
             IconButton.filled(key: const ValueKey('send-message'), onPressed: _send, icon: const Icon(Icons.send_rounded)),
