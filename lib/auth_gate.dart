@@ -80,7 +80,7 @@ class _PasswordRecoveryPageState extends State<_PasswordRecoveryPage> {
       padding: const EdgeInsets.all(24),
       child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 430),
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          const Icon(Icons.lock_reset_rounded, size: 48, color: Color(0xFF12CFC4)),
+          const Icon(Icons.lock_reset_rounded, size: 48, color: Color(0xFF111111)),
           const SizedBox(height: 16),
           Text('Choose a new password', textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
           const SizedBox(height: 20),
@@ -89,7 +89,7 @@ class _PasswordRecoveryPageState extends State<_PasswordRecoveryPage> {
           TextField(controller: _confirm, obscureText: true, decoration: const InputDecoration(labelText: 'Confirm new password')),
           const SizedBox(height: 18),
           FilledButton(onPressed: _busy ? null : _save, child: Text(_busy ? 'Updating…' : 'Update password')),
-          if (_error != null) ...[const SizedBox(height: 12), Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.red))],
+          if (_error != null) ...[const SizedBox(height: 12), Text(_error!, textAlign: TextAlign.center, style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant))],
         ]),
       ),
     ))),
@@ -441,7 +441,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
                         child: Text(_useOtp ? 'Use password instead' : 'Use email code instead'),
                       ),
                       if (_register)
-                        const Text('Any valid email domain is accepted. One account is allowed per email address.', textAlign: TextAlign.center, style: TextStyle(color: Colors.black54, fontSize: 12)),
+                        const Text('Any valid email domain is accepted. One account is allowed per email address.', textAlign: TextAlign.center, style: TextStyle(color: Color(0xFF747983), fontSize: 12)),
                     ] else ...[
                       Text(_message ?? 'Enter the 6-digit verification code sent to your email.', textAlign: TextAlign.center),
                       const SizedBox(height: 16),
@@ -469,7 +469,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
                     ],
                     if (_message != null && !_awaitingCode) ...[
                       const SizedBox(height: 10),
-                      Text(_message!, textAlign: TextAlign.center, style: const TextStyle(color: Colors.green)),
+                      Text(_message!, textAlign: TextAlign.center, style: const TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant)),
                     ],
                     if (_error != null) ...[
                       const SizedBox(height: 10),
