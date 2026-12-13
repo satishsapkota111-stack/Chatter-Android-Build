@@ -4,9 +4,16 @@ on:
   push:
     branches:
       - main
-    paths-ignore:
-      - '.github/workflows/build-failure-telegram.yml'
-      - '.github/workflows/transfer-mickey-chatbox-to-private.yml'
+    paths:
+      - 'lib/**'
+      - 'android/**'
+      - 'tool/**'
+      - 'test/**'
+      - 'integration_test/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'analysis_options.yaml'
   workflow_dispatch:
 
 permissions:
