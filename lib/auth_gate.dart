@@ -1,3 +1,5 @@
+import 'dart:async';
+
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -173,6 +175,8 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
   bool _busy = false;
   bool _obscurePassword = true;
   bool _useOtp = false;
+  int _resendCooldownSeconds = 0;
+  Timer? _resendCooldownTimer;
   String? _message;
   String? _error;
 
@@ -189,11 +193,27 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
 
   @override
   void dispose() {
+    _resendCooldownTimer?.cancel();
     _name.dispose();
     _email.dispose();
     _password.dispose();
     _code.dispose();
     super.dispose();
+  }
+
+  void _startResendCooldown() {
+    _resendCooldownTimer?.cancel();
+    if (!mounted) return;
+    setState(() => _resendCooldownSeconds = 60);
+    _resendCooldownTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) { timer.cancel(); return; }
+      if (_resendCooldownSeconds <= 1) {
+        timer.cancel();
+        setState(() => _resendCooldownSeconds = 0);
+      } else {
+        setState(() => _resendCooldownSeconds--);
+      }
+    });
   }
 
   Future<void> _submit() async {
@@ -231,6 +251,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
         return;
       }
       if (!mounted) return;
+      _startResendCooldown();
       setState(() {
         _awaitingCode = true;
         _message = _useOtp
@@ -241,6 +262,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
       });
     } on AuthException catch (e) {
       if (!mounted) return;
+      if (e.message.toLowerCase().contains('rate limit')) _startResendCooldown();
       setState(() => _error = _safeAuthMessage(e));
     } catch (_) {
       if (!mounted) return;
@@ -314,6 +336,7 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
   }
 
   Future<void> _resend() async {
+    if (_resendCooldownSeconds > 0 || _busy) return;
     setState(() { _busy = true; _error = null; _message = null; });
     try {
       if (_passwordRecovery) {
@@ -328,9 +351,15 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
       } else {
         await _client.auth.resend(type: OtpType.signup, email: _normalizedEmail, emailRedirectTo: AuthGate.authRedirectUrl);
       }
-      if (mounted) setState(() => _message = 'A new verification code has been requested.');
+      if (mounted) {
+        _startResendCooldown();
+        setState(() => _message = 'A new verification code has been requested.');
+      }
     } on AuthException catch (e) {
-      if (mounted) setState(() => _error = _safeAuthMessage(e));
+      if (mounted) {
+        if (e.message.toLowerCase().contains('rate limit')) _startResendCooldown();
+        setState(() => _error = _safeAuthMessage(e));
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -429,7 +458,10 @@ class _EmailAuthPageState extends State<_EmailAuthPage> {
                                     ? 'Verify and sign in'
                                     : 'Verify and create account'))),
                       ),
-                      TextButton(onPressed: _busy ? null : _resend, child: const Text('Resend code')),
+                      TextButton(
+                        onPressed: (_busy || _resendCooldownSeconds > 0) ? null : _resend,
+                        child: Text(_resendCooldownSeconds > 0 ? 'Resend code in ${_resendCooldownSeconds}s' : 'Resend code'),
+                      ),
                       TextButton(onPressed: _busy ? null : () => setState(() { _awaitingCode = false; _passwordRecovery = false; _code.clear(); _error = null; }), child: const Text('Back to sign in')),
                     ],
                     if (_message != null && !_awaitingCode) ...[
