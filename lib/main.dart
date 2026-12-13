@@ -49,12 +49,12 @@ class _ChatterAppState extends State<ChatterApp> {
   static const _settingsStorage = FlutterSecureStorage();
   ThemeMode _themeMode = ThemeMode.system;
 
-  static const _navy = Color(0xFF101B3D);
-  static const _deepNavy = Color(0xFF08132D);
-  static const _teal = Color(0xFF12CFC4);
-  static const _blue = Color(0xFF168BFF);
-  static const _lightCanvas = Color(0xFFF3F7FF);
-  static const _border = Color(0xFFDCE7F4);
+  static const _navy = Color(0xFF111111);
+  static const _deepNavy = Color(0xFF090A0C);
+  static const _teal = Color(0xFF111111);
+  static const _blue = Color(0xFF747983);
+  static const _lightCanvas = Color(0xFFFCFDFF);
+  static const _border = Color(0xFFE8EBF0);
 
   @override
   void initState() {
@@ -97,14 +97,14 @@ class _ChatterAppState extends State<ChatterApp> {
       seedColor: _teal,
       primary: _teal,
       secondary: _blue,
-      tertiary: const Color(0xFFFF986B),
+      tertiary: const Color(0xFF747983),
       brightness: Brightness.light,
     );
     final darkScheme = ColorScheme.fromSeed(
       seedColor: _teal,
       primary: _teal,
-      secondary: const Color(0xFF62B7FF),
-      tertiary: const Color(0xFFFFA77D),
+      secondary: const Color(0xFF747983),
+      tertiary: const Color(0xFF747983),
       brightness: Brightness.dark,
     );
     return MaterialApp(
@@ -116,7 +116,7 @@ class _ChatterAppState extends State<ChatterApp> {
         colorScheme: lightScheme,
         scaffoldBackgroundColor: _lightCanvas,
         cardTheme: CardThemeData(color: Colors.white, elevation: 0.5, margin: const EdgeInsets.all(8), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20), side: const BorderSide(color: _border))),
-        floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: _teal, foregroundColor: _deepNavy),
+        floatingActionButtonTheme: const FloatingActionButtonThemeData(backgroundColor: _teal, foregroundColor: Colors.white),
         snackBarTheme: SnackBarThemeData(behavior: SnackBarBehavior.floating, backgroundColor: _navy, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
         appBarTheme: const AppBarTheme(
           backgroundColor: _lightCanvas,
@@ -148,16 +148,16 @@ class _ChatterAppState extends State<ChatterApp> {
         scaffoldBackgroundColor: _deepNavy,
         appBarTheme: const AppBarTheme(
           backgroundColor: _deepNavy,
-          foregroundColor: Color(0xFFF3F7FF),
+          foregroundColor: Color(0xFFFCFDFF),
           surfaceTintColor: Colors.transparent,
         ),
         cardTheme: CardThemeData(
-          color: const Color(0xFF142448),
+          color: const Color(0xFF16181D),
           elevation: 0.5,
           margin: const EdgeInsets.all(8),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: Color(0xFF263A60)),
+            side: const BorderSide(color: Color(0xFF30343D)),
           ),
         ),
       ),
