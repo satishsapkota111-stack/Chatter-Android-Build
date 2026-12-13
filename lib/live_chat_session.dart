@@ -1,8 +1,11 @@
 import 'dart:async';
+import 'dart:convert';
+import 'dart:math';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'message_crypto.dart';
+import 'offline_delivery_service.dart';
 
 /// Ephemeral live transport. Supabase Realtime relays events but this service
 /// never writes message bodies to a database table.
@@ -12,7 +15,17 @@ class LiveChatSession {
   final RealtimeChannel _channel;
   final MessageCrypto _crypto;
   final String _peerId;
+  final OfflineDeliveryService _offline = OfflineDeliveryService();
   bool _closed = false;
+
+  static String newMessageId() {
+    final random = Random.secure();
+    final bytes = List<int>.generate(16, (_) => random.nextInt(256));
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    final hex = bytes.map((value) => value.toRadixString(16).padLeft(2, '0')).join();
+    return '\${hex.substring(0, 8)}-\${hex.substring(8, 12)}-\${hex.substring(12, 16)}-\${hex.substring(16, 20)}-\${hex.substring(20)}';
+  }
 
   static String topicFor(String firstUserId, String secondUserId) {
     final ids = [firstUserId, secondUserId]..sort();
@@ -44,8 +57,12 @@ class LiveChatSession {
         try {
           message['text'] = await crypto.decryptMessage(message);
           await onMessage(message);
+          final envelopeId = message['_offline_envelope_id'];
+          if (envelopeId is String && envelopeId.isNotEmpty) {
+            await OfflineDeliveryService().acknowledge(envelopeId);
+          }
         } catch (error) {
-          onStatus('Encrypted message could not be opened: $error');
+          onStatus('Encrypted message could not be opened or saved: $error');
         }
       }());
     }).onBroadcast(event: 'rtc_signal', callback: (payload) {
@@ -57,7 +74,9 @@ class LiveChatSession {
     }).subscribe((status, error) {
       onStatus(error == null ? status.name : '${status.name}: $error');
     });
-    return LiveChatSession._(channel, crypto, peerId);
+    final session = LiveChatSession._(channel, crypto, peerId);
+    unawaited(session.syncPending(onMessage: onMessage, onStatus: onStatus));
+    return session;
   }
 
   Future<void> send({
@@ -77,10 +96,43 @@ class LiveChatSession {
       text: text,
       sentAt: sentAt,
     );
-    await _channel.sendBroadcastMessage(
-      event: 'dm_message',
-      payload: encrypted,
+    // Persist the encrypted envelope before attempting live delivery. This is
+    // the durable path when the recipient is offline or Realtime disconnects.
+    final envelopeId = await _offline.enqueue(
+      recipientId: peerId,
+      clientMessageId: messageId,
+      ciphertext: jsonEncode(encrypted),
+      nonce: encrypted['nonce'] as String,
+      protocolVersion: 1,
     );
+    try {
+      await _channel.sendBroadcastMessage(
+        event: 'dm_message',
+        payload: {...encrypted, '_offline_envelope_id': envelopeId},
+      );
+    } catch (_) {
+      // The queued ciphertext remains available for the recipient's next sync.
+    }
+  }
+
+  Future<void> syncPending({
+    required Future<void> Function(Map<String, dynamic>) onMessage,
+    required void Function(String) onStatus,
+  }) async {
+    try {
+      await _offline.deliverPending(
+        decryptAndPersistLocally: (envelope) async {
+          final encoded = envelope['ciphertext'];
+          if (encoded is! String) throw const FormatException('Encrypted envelope is missing.');
+          final message = Map<String, dynamic>.from(jsonDecode(encoded) as Map);
+          message['_offline_envelope_id'] = envelope['id'];
+          message['text'] = await _crypto.decryptMessage(message);
+          await onMessage(message);
+        },
+      );
+    } catch (error) {
+      onStatus('Offline message sync will retry: $error');
+    }
   }
 
   Future<void> sendSignal({
