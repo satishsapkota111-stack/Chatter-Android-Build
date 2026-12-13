@@ -1478,10 +1478,6 @@ class _ConversationPageState extends State<_ConversationPage> {
         message: message,
         onCopyCode: (code) async {
           await Clipboard.setData(ClipboardData(text: code));
-          if (!mounted) return;
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Code copied.')),
-          );
         },
       );
     }
