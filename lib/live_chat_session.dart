@@ -7,8 +7,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'message_crypto.dart';
 import 'offline_delivery_service.dart';
 
-/// Ephemeral live transport. Supabase Realtime relays events but this service
-/// never writes message bodies to a database table.
+/// Realtime provides immediate delivery; encrypted envelopes are also queued
+/// server-side so recipients can retrieve them when they reconnect.
 class LiveChatSession {
   LiveChatSession._(this._channel, this._crypto, this._peerId);
 
