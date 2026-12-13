@@ -1,9 +1,19 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#087cff"/><stop offset=".55" stop-color="#1735ee"/><stop offset="1" stop-color="#7200df"/></linearGradient><linearGradient id="cyan" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#75f5ff"/><stop offset="1" stop-color="#00a9ed"/></linearGradient></defs>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#101B3D"/><stop offset=".58" stop-color="#0B2860"/><stop offset="1" stop-color="#06132E"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#1767C7" stop-opacity=".85"/><stop offset="1" stop-color="#1767C7" stop-opacity="0"/></radialGradient>
+ <linearGradient id="left" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#12DCCB"/><stop offset="1" stop-color="#168BFF"/></linearGradient>
+ <linearGradient id="right" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#168BFF"/><stop offset="1" stop-color="#12CFC4"/></linearGradient>
+ <linearGradient id="swoosh" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#12CFC4"/><stop offset="1" stop-color="#168BFF"/></linearGradient>
+</defs>
 <rect width="512" height="512" rx="112" fill="url(#bg)"/>
-<path d="M268 104c-82 0-148 57-148 128 0 42 24 79 62 103l-12 56 67-34c10 2 20 3 31 3 82 0 148-57 148-128S350 104 268 104z" fill="url(#cyan)"/>
-<path d="M223 155c-83 0-151 55-151 124 0 39 23 74 60 96l-13 58 68-34c12 3 24 4 36 4 83 0 151-55 151-124s-68-124-151-124z" fill="#fff"/>
-<circle cx="167" cy="279" r="16" fill="#1644ed"/><circle cx="223" cy="279" r="16" fill="#1644ed"/><circle cx="279" cy="279" r="16" fill="#1644ed"/>
-<path d="M326 331v-24c0-34 25-59 58-59s58 25 58 59v24h10c13 0 23 10 23 23v75c0 13-10 23-23 23H316c-13 0-23-10-23-23v-75c0-13 10-23 23-23h10zm28 0h60v-24c0-18-12-31-30-31s-30 13-30 31v24z" fill="#fff"/>
-<circle cx="384" cy="387" r="13" fill="#1735ee"/><path d="M378 397h12l8 24h-28z" fill="#1735ee"/>
+<circle cx="245" cy="255" r="220" fill="url(#glow)"/>
+<path d="M63 360c-16 49 30 89 94 95 119 12 243-61 305-157-18 86-100 169-212 187-101 16-187-22-197-82-3-16 1-31 10-43z" fill="url(#swoosh)"/>
+<path d="M94 258c0-72 57-130 129-130 43 0 80 20 103 52l-66 67c-14-17-31-27-51-27-30 0-54 24-54 54 0 23 14 42 34 50l-13 47c-49-19-82-63-82-113z" fill="url(#left)"/>
+<path d="M418 258c0-72-57-130-129-130-43 0-80 20-103 52l66 67c14-17 31-27 51-27 30 0 54 24 54 54 0 23-14 42-34 50l13 47c49-19 82-63 82-113z" fill="url(#right)"/>
+<path d="M112 180c27-34 65-52 111-52 49 0 88 21 119 63l-65 65c-17-23-33-34-54-34-20 0-37 9-51 26l-60-68z" fill="#fff"/>
+<path d="M400 180c-27-34-65-52-111-52-49 0-88 21-119 63l65 65c17-23 33-34 54-34 20 0 37 9 51 26l60-68z" fill="#fff"/>
+<path d="M245 253l25 27-25 25-25-25z" fill="#fff"/>
+<g fill="#fff"><circle cx="143" cy="313" r="9"/><circle cx="173" cy="313" r="9"/><circle cx="203" cy="313" r="9"/><circle cx="309" cy="313" r="9"/><circle cx="339" cy="313" r="9"/><circle cx="369" cy="313" r="9"/></g>
+<g stroke="#FF986B" stroke-width="17" stroke-linecap="round"><path d="M355 82l-8 29"/><path d="M402 99l-19 23"/><path d="M310 101l1 27"/></g>
 </svg>
