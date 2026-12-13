@@ -1,4 +1,4 @@
-name: Chatter build failure monitor and Telegram alert
+name: Chatter build failure report and GitHub notification
 
 on:
   workflow_run:
