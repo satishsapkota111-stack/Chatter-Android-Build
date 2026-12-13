@@ -8,6 +8,7 @@ on:
       - 'styles.css'
       - '*.html'
       - 'assets/**'
+      - 'ios/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
@@ -38,6 +39,7 @@ jobs:
           mkdir -p _site/assets
           cp index.html styles.css privacy.html terms.html support.html delete-account.html _site/
           cp assets/chatter-icon.svg _site/assets/
+          cp -R ios _site/
       - name: Upload website
         uses: actions/upload-pages-artifact@v3
         with:
