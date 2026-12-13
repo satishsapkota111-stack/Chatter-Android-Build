@@ -1167,7 +1167,7 @@ class _ConversationPageState extends State<_ConversationPage> {
             widget.chat.preview = text;
           });
           widget.onChanged();
-          widget.onPersist();
+          await widget.onPersist();
         },
         onSignal: (signal) {
           final transfer = _fileTransfer;
