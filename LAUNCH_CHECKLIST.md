@@ -33,3 +33,10 @@ Build #172: https://github.com/satishsapkota111-stack/Chatter-Android-Build/acti
 - [ ] Complete the testing-track requirement shown by Play Console.
 
 **Current status: Not Play-ready.** Build and artwork preparation are complete, but signed AAB, live functional testing, real screenshots, support contact, and several security/privacy checks remain.
+
+
+## Brand refresh
+- [x] Confirm Google Play title: Mickey Chatbox.
+- [x] Refresh app theme to midnight navy, electric teal, sky blue and coral accent.
+- [x] Replace the launcher/Play Store icon and feature graphic generator with the matching M chat-bubble mark.
+- [ ] Verify generated launcher icons and Play artwork in the next successful Android build.
